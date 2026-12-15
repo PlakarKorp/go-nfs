@@ -66,6 +66,26 @@ func addExport(t *testing.T, tab *export.Table, e *export.Export) {
 // on one port, with a reply cache, until the test ends.
 func serve(t *testing.T, tab *export.Table) int { return serveNFS(t, tab, true) }
 
+// listenPair listens on TCP and UDP on one port, picking another when the
+// TCP port the system chose is taken for UDP.
+func listenPair(t *testing.T) (net.Listener, net.PacketConn) {
+	t.Helper()
+	for try := 1; ; try++ {
+		l, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		pc, err := net.ListenPacket("udp", l.Addr().String())
+		if err == nil {
+			return l, pc
+		}
+		_ = l.Close()
+		if try == 10 {
+			t.Fatal(err)
+		}
+	}
+}
+
 // serveNFS is serve, without NFS2 when nfs is false.
 func serveNFS(t *testing.T, tab *export.Table, nfs bool) int {
 	t.Helper()
@@ -77,14 +97,7 @@ func serveNFS(t *testing.T, tab *export.Table, nfs bool) int {
 	}
 	reg := &rpcbind.Registry{}
 	reg.Register(s)
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	pc, err := net.ListenPacket("udp", l.Addr().String())
-	if err != nil {
-		t.Fatal(err)
-	}
+	l, pc := listenPair(t)
 	port := l.Addr().(*net.TCPAddr).Port
 	for _, pv := range s.Programs() {
 		for _, n := range []string{"tcp", "udp"} {
