@@ -116,15 +116,62 @@ type Export struct {
 	// not served.
 	Refer []Location
 	// DataServers make NFSv4.1 clients do their I/O on these servers,
-	// host:port, with a pNFS files layout striping each file over them
-	// (RFC 8881 13). Each must serve the same file system with the same
+	// host:port, with pNFS layouts striping each file over them (RFC
+	// 8881 12). Each must serve the same file system with the same
 	// handles: the same exports, added in the same order.
 	DataServers []string
+	// Layouts are the layout types offered: over DataServers, the files
+	// layout when empty, or LayoutBlock or LayoutSCSI alone.
+	Layouts []Layout
 	// StripeUnit is the bytes of a file each data server holds in turn,
 	// a multiple of 64, 1 MiB when zero.
 	StripeUnit uint32
+	// Mirrors is the number of copies of each file clients write with a
+	// flexible files layout, 1 when zero: DataServers are split into
+	// Mirrors groups of equal size, each striping the file over its
+	// servers.
+	Mirrors uint32
+	// DataServerVersion is the NFS version clients speak to the data
+	// servers of a flexible files layout: 3, 4.1 or 4.2, 3 when zero.
+	DataServerVersion Version
 
 	id uint32
+}
+
+// Layout is a pNFS layout type, numbered as layouttype4.
+type Layout uint32
+
+// Layout types.
+const (
+	// LayoutFiles is the files layout, RFC 8881 13: the data servers
+	// accept the stateids of the metadata server.
+	LayoutFiles Layout = 1
+	// LayoutFlexFiles is the flexible files layout, RFC 8435: the data
+	// servers are any NFS servers, which the clients may mirror the
+	// files over.
+	LayoutFlexFiles Layout = 4
+	// LayoutBlock lets clients read and write the device of a
+	// vfs.BlockLayouts file system directly, finding it by its
+	// signature (RFC 5663). Nothing fences a client off the device.
+	LayoutBlock Layout = 3
+	// LayoutSCSI is LayoutBlock on a SCSI logical unit named by its
+	// designator, whose persistent reservations fence off the clients
+	// whose layouts are revoked (RFC 8154). The file system must
+	// implement vfs.PersistentReservations.
+	LayoutSCSI Layout = 5
+)
+
+// Version is an NFS version and minor version.
+type Version struct {
+	Major, Minor uint32
+}
+
+// String returns v as 3 or 4.1.
+func (v Version) String() string {
+	if v.Major < 4 {
+		return fmt.Sprint(v.Major)
+	}
+	return fmt.Sprintf("%d.%d", v.Major, v.Minor)
 }
 
 // Location is a file system on another server, Path in its namespace.
@@ -164,6 +211,9 @@ func (t *Table) Add(e *Export) error {
 	if e.StripeUnit%64 != 0 {
 		return fmt.Errorf("export %s: stripe unit %d is not a multiple of 64", e.Path, e.StripeUnit)
 	}
+	if err := e.checkLayouts(); err != nil {
+		return fmt.Errorf("export %s: %w", e.Path, err)
+	}
 	e.Path = path.Clean("/" + e.Path)
 	if !e.AnonSet && e.AnonUID == 0 && e.AnonGID == 0 {
 		e.AnonUID, e.AnonGID = 65534, 65534
@@ -181,6 +231,42 @@ func (t *Table) Add(e *Export) error {
 	t.nextID++
 	e.id = t.nextID
 	t.exports = append(t.exports, e)
+	return nil
+}
+
+// checkLayouts checks the pNFS settings of e and fills in their
+// defaults.
+func (e *Export) checkLayouts() error {
+	for _, l := range e.Layouts {
+		switch l {
+		case LayoutFiles, LayoutFlexFiles:
+		case LayoutBlock, LayoutSCSI:
+			return e.checkBlock()
+		default:
+			return fmt.Errorf("unknown layout type %d", l)
+		}
+	}
+	switch v := e.DataServerVersion; v {
+	case Version{}, Version{3, 0}, Version{4, 1}, Version{4, 2}:
+	default:
+		return fmt.Errorf("data server version %s", v)
+	}
+	n := uint32(len(e.DataServers))
+	switch {
+	case n == 0 && len(e.Layouts) > 0:
+		return errors.New("layouts without data servers")
+	case n == 0:
+		return nil
+	case e.Mirrors > n || e.Mirrors > 0 && n%e.Mirrors != 0:
+		return fmt.Errorf("%d data servers do not make %d mirrors", n, e.Mirrors)
+	}
+	if len(e.Layouts) == 0 {
+		e.Layouts = []Layout{LayoutFiles}
+	}
+	e.Mirrors = max(e.Mirrors, 1)
+	if e.DataServerVersion == (Version{}) {
+		e.DataServerVersion = Version{3, 0}
+	}
 	return nil
 }
 

@@ -18,8 +18,9 @@ Kerberos and RPC-with-TLS.
 | `nfs4` | NFSv4.0, 4.1 and 4.2: client (`FS`, `File`, io/fs) and server |
 | `nlm`, `nsm` | NLM v1, v3 and v4 locks and shares with GRANTED callbacks; the status monitor |
 | `locks` | the lock table NLM and NFSv4 share, so v3 and v4 clients see each other's locks |
-| `export` | the export table: read-only, secure ports, squashing, anonymous identity, flavors, transport security, client prefixes, referrals, pNFS data servers |
+| `export` | the export table: read-only, secure ports, squashing, anonymous identity, flavors, transport security, client prefixes, referrals, pNFS data servers and layouts |
 | `vfs`, `vfs/memfs`, `vfs/osfs` | the handle-based file system servers export, with permission and NFSv4 ACL checks; in memory, and on the host (Linux, macOS) |
+| `vfs/blockfs` | a file system keeping its namespace in memory and its file data in extents of a block device or image file, for pNFS block and SCSI layouts |
 | `server` | every program on one port, with the port mapper, as a ready server |
 | `cmd/nfsserver` | a server: `nfsserver /data=/srv/data,squash=none /mem=mem` |
 | `cmd/nfsclient` | a client: `nfsclient host:/export ls /`, `selftest` exercises every feature |
@@ -36,7 +37,21 @@ Kerberos and RPC-with-TLS.
   `DataServer` set, that serve the same file system; the client reads
   and writes on them, falling back to the metadata server when they fail.
   `nfsserver -ds` runs a data server, `ds=h1:2049+h2:2049` points an
-  export at them.
+  export at them. The flexible files layout (RFC 8435) too, with
+  `layout=flexfiles`: any NFSv3, 4.1 or 4.2 server sharing the storage
+  is a data server (`dsvers=`), written to as the file's owner and read
+  from as another user of its group;
+  `mirrors=2` keeps a copy on each half of them. The client writes to
+  every mirror, reads from one and fails over to the next, and reports
+  the errors with LAYOUTERROR and in its LAYOUTRETURN; a data server
+  reported twice for a file is left out of its layouts for a lease.
+  Layouts are recalled,
+  not fenced: a client keeps access to the data servers. The block
+  volume (RFC 5663) and SCSI (RFC 8154) layouts too: clients read and
+  write the extents of a file on a shared device, and the server fences
+  off a SCSI client whose layouts it revokes with persistent
+  reservations. `nfsserver /b=dev:/dev/sdb,layout=scsi` serves one; the
+  client finds the device on Linux.
 - **4.2:** extended attributes, ALLOCATE and DEALLOCATE, SEEK, READ_PLUS,
   COPY and CLONE.
 - **Both sides:** grace and reclaim after a server restart, an `IDMapper`
@@ -62,8 +77,9 @@ and KDC containers:
   `workload.sh`: data, attributes, links, renames, NLM and v4 locks,
   xattrs, fallocate, hole punching and copy_file_range.
 - `pynfs.sh` runs the pynfs 4.0 and 4.1 suites. Every test passes except
-  one in each, LOCK24 and EID4: pynfs predates RFC 7530 16.10.5 and
-  RFC 8881 there.
+  4.0's LOCK24: pynfs predates RFC 7530 16.10.5 there. The flexfiles and
+  block layout tests pass too, but for the 4.2 LAYOUTSTATS ones that
+  pynfs sends over 4.1.
 - `nfsclient selftest` passes against `nfsserver`, knfsd and NFS-Ganesha,
   over AUTH_SYS, krb5, krb5i and krb5p, for each version each server serves.
 - The kernel client also mounts `nfsserver` over RPC-with-TLS (`xprtsec=tls`
@@ -91,9 +107,7 @@ checksums to parallel krb5i READs. The kernel client gets EIO as well.
 | Named attributes | yes | - | - | yes | - | - |
 | Referrals | yes | - | - | unverified | - | unverified |
 | Directory delegations | yes | - | - | - | yes | unverified |
-| pNFS files layout | yes | - | - | - | - | - |
-
-Not implemented: pNFS block and flexfiles layouts.
+| pNFS layouts | files, flexfiles, block, SCSI | - | - | - | - | - |
 
 NFSv4 ACLs (RFC 8881 6) are enforced by `vfs`, so NFSv3 honours them
 too, and named attributes (RFC 8881 5.3) are served, for file systems

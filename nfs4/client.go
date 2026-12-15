@@ -172,6 +172,10 @@ type Options struct {
 	// NoLayouts keeps the I/O on the server even when it offers pNFS
 	// layouts (RFC 8881 12).
 	NoLayouts bool
+	// Layouts are the layout types to use, by preference, among those
+	// a file system offers: LAYOUT4_FLEX_FILES (RFC 8435) then
+	// LAYOUT4_NFSV4_1_FILES (RFC 8881 13) when empty.
+	Layouts []Layouttype4
 
 	// pnfs are the EXCHANGE_ID pNFS role flags to ask for.
 	pnfs uint32
@@ -227,13 +231,15 @@ type Client struct {
 	// freeing is set while revoked state is freed.
 	freeing bool
 
-	// layouts are the layouts held, by handle; unavail the exports
-	// without; devices the data servers of devices by stripe index; dss
-	// the clients of the data servers, by address.
+	// layouts are the layouts held, by handle; ltypes the layout type
+	// used on each export, 0 for none; devices the devices known; dss
+	// the connections to the data servers, by version and address.
 	layouts map[string]*layout
-	unavail map[string]bool
-	devices map[Deviceid4][]string
-	dss     map[string]func() (*Client, error)
+	ltypes  map[string]Layouttype4
+	devices map[deviceKey]*device
+	dss     map[string]func() (dsConn, error)
+	// vols are the devices of block layouts (blockclient.go).
+	vols map[Deviceid4]*volEntry
 
 	stats stats
 	// bg is cancelled on Close, for the client's own goroutines.
@@ -246,8 +252,8 @@ type Client struct {
 // and, from 4.1, a session.
 func Dial(ctx context.Context, host string, opts *Options) (*Client, error) {
 	c := &Client{verf: randomVerifier(), dirs: map[string]*dirCache{}, fills: map[string]*dirFill{}, wake: make(chan struct{}, 1),
-		layouts: map[string]*layout{}, unavail: map[string]bool{}, devices: map[Deviceid4][]string{},
-		dss: map[string]func() (*Client, error){}}
+		layouts: map[string]*layout{}, ltypes: map[string]Layouttype4{}, devices: map[deviceKey]*device{},
+		dss: map[string]func() (dsConn, error){}}
 	c.bg, c.stop = context.WithCancel(context.Background())
 	if opts != nil {
 		c.opts = *opts
@@ -330,9 +336,10 @@ func (c *Client) Session() Sessionid4 {
 func (c *Client) Close(ctx context.Context) error {
 	c.stop()
 	c.wg.Wait()
+	c.closeVolumes()
 	c.mu.Lock()
 	dss := c.dss
-	c.dss = map[string]func() (*Client, error){}
+	c.dss = map[string]func() (dsConn, error){}
 	c.mu.Unlock()
 	for _, dial := range dss {
 		if ds, err := dial(); err == nil {
@@ -354,7 +361,11 @@ func (c *Client) Close(ctx context.Context) error {
 func (c *Client) call(ctx context.Context, ops []NfsArgop4) (*COMPOUND4res, error) {
 	args := &COMPOUND4args{Minorversion: Uint32T(c.minor), Argarray: ops}
 	res := &COMPOUND4res{}
-	if err := c.rpc.Call(ctx, NFS4_PROGRAM, NFS_V4, NFSPROC4_COMPOUND, args, res); err != nil {
+	auth, ok := ctx.Value(authKey{}).(rpc.ClientAuth)
+	if !ok {
+		auth = c.opts.Auth
+	}
+	if err := c.rpc.CallAuth(ctx, auth, NFS4_PROGRAM, NFS_V4, NFSPROC4_COMPOUND, args, res); err != nil {
 		return nil, err
 	}
 	if !matches(ops, res) {

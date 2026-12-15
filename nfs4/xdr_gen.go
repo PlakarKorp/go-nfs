@@ -1971,12 +1971,16 @@ const (
 	LAYOUT4_NFSV4_1_FILES Layouttype4 = 0x1
 	LAYOUT4_OSD2_OBJECTS  Layouttype4 = 0x2
 	LAYOUT4_BLOCK_VOLUME  Layouttype4 = 0x3
+	LAYOUT4_FLEX_FILES    Layouttype4 = 0x4
+	LAYOUT4_SCSI          Layouttype4 = 0x5
 )
 
 var _Layouttype4Names = map[Layouttype4]string{
 	LAYOUT4_NFSV4_1_FILES: "LAYOUT4_NFSV4_1_FILES",
 	LAYOUT4_OSD2_OBJECTS:  "LAYOUT4_OSD2_OBJECTS",
 	LAYOUT4_BLOCK_VOLUME:  "LAYOUT4_BLOCK_VOLUME",
+	LAYOUT4_FLEX_FILES:    "LAYOUT4_FLEX_FILES",
+	LAYOUT4_SCSI:          "LAYOUT4_SCSI",
 }
 
 func (v Layouttype4) String() string {
@@ -20262,3 +20266,1790 @@ func (v *Fattr4XattrSupport) UnmarshalXDR(d *xdr.Decoder) error {
 
 // FATTR4_XATTR_SUPPORT is the XDR constant FATTR4_XATTR_SUPPORT.
 const FATTR4_XATTR_SUPPORT = 82
+
+// FfDeviceVersions4 is the XDR struct ff_device_versions4.
+type FfDeviceVersions4 struct {
+	FfdvVersion        Uint32T
+	FfdvMinorversion   Uint32T
+	FfdvRsize          Uint32T
+	FfdvWsize          Uint32T
+	FfdvTightlyCoupled bool
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *FfDeviceVersions4) MarshalXDR(e *xdr.Encoder) error {
+	if err := v.FfdvVersion.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.FfdvMinorversion.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.FfdvRsize.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.FfdvWsize.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := e.PutBool(v.FfdvTightlyCoupled); err != nil {
+		return err
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *FfDeviceVersions4) UnmarshalXDR(d *xdr.Decoder) error {
+	if err := v.FfdvVersion.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.FfdvMinorversion.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.FfdvRsize.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.FfdvWsize.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	{
+		val, err := d.Bool()
+		if err != nil {
+			return err
+		}
+		v.FfdvTightlyCoupled = val
+	}
+	return nil
+}
+
+// FfDeviceAddr4 is the XDR struct ff_device_addr4.
+type FfDeviceAddr4 struct {
+	FfdaNetaddrs MultipathList4
+	FfdaVersions []FfDeviceVersions4
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *FfDeviceAddr4) MarshalXDR(e *xdr.Encoder) error {
+	if err := v.FfdaNetaddrs.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := e.PutArrayLen(len(v.FfdaVersions), xdr.Unbounded); err != nil {
+		return fmt.Errorf("ffda_versions: %w", err)
+	}
+	for i := range v.FfdaVersions {
+		if err := v.FfdaVersions[i].MarshalXDR(e); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *FfDeviceAddr4) UnmarshalXDR(d *xdr.Decoder) error {
+	if err := v.FfdaNetaddrs.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	{
+		n, err := d.ArrayLen(xdr.Unbounded)
+		if err != nil {
+			return fmt.Errorf("ffda_versions: %w", err)
+		}
+		v.FfdaVersions = make([]FfDeviceVersions4, n)
+		for i := range v.FfdaVersions {
+			if err := v.FfdaVersions[i].UnmarshalXDR(d); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// FF_FLAGS_NO_LAYOUTCOMMIT is the XDR constant FF_FLAGS_NO_LAYOUTCOMMIT.
+const FF_FLAGS_NO_LAYOUTCOMMIT = 0x00000001
+
+// FF_FLAGS_NO_IO_THRU_MDS is the XDR constant FF_FLAGS_NO_IO_THRU_MDS.
+const FF_FLAGS_NO_IO_THRU_MDS = 0x00000002
+
+// FF_FLAGS_NO_READ_IO is the XDR constant FF_FLAGS_NO_READ_IO.
+const FF_FLAGS_NO_READ_IO = 0x00000004
+
+// FF_FLAGS_WRITE_ONE_MIRROR is the XDR constant FF_FLAGS_WRITE_ONE_MIRROR.
+const FF_FLAGS_WRITE_ONE_MIRROR = 0x00000008
+
+// FfFlags4 is the XDR typedef ff_flags4.
+type FfFlags4 Uint32T
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *FfFlags4) MarshalXDR(e *xdr.Encoder) error {
+	x := Uint32T(*v)
+	if err := x.MarshalXDR(e); err != nil {
+		return err
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *FfFlags4) UnmarshalXDR(d *xdr.Decoder) error {
+	var x Uint32T
+	if err := x.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	*v = FfFlags4(x)
+	return nil
+}
+
+// FfDataServer4 is the XDR struct ff_data_server4.
+type FfDataServer4 struct {
+	FfdsDeviceid   Deviceid4
+	FfdsEfficiency Uint32T
+	FfdsStateid    Stateid4
+	FfdsFhVers     []NfsFh4
+	FfdsUser       Fattr4Owner
+	FfdsGroup      Fattr4OwnerGroup
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *FfDataServer4) MarshalXDR(e *xdr.Encoder) error {
+	if err := v.FfdsDeviceid.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.FfdsEfficiency.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.FfdsStateid.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := e.PutArrayLen(len(v.FfdsFhVers), xdr.Unbounded); err != nil {
+		return fmt.Errorf("ffds_fh_vers: %w", err)
+	}
+	for i := range v.FfdsFhVers {
+		if err := v.FfdsFhVers[i].MarshalXDR(e); err != nil {
+			return err
+		}
+	}
+	if err := v.FfdsUser.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.FfdsGroup.MarshalXDR(e); err != nil {
+		return err
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *FfDataServer4) UnmarshalXDR(d *xdr.Decoder) error {
+	if err := v.FfdsDeviceid.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.FfdsEfficiency.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.FfdsStateid.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	{
+		n, err := d.ArrayLen(xdr.Unbounded)
+		if err != nil {
+			return fmt.Errorf("ffds_fh_vers: %w", err)
+		}
+		v.FfdsFhVers = make([]NfsFh4, n)
+		for i := range v.FfdsFhVers {
+			if err := v.FfdsFhVers[i].UnmarshalXDR(d); err != nil {
+				return err
+			}
+		}
+	}
+	if err := v.FfdsUser.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.FfdsGroup.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// FfMirror4 is the XDR struct ff_mirror4.
+type FfMirror4 struct {
+	FfmDataServers []FfDataServer4
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *FfMirror4) MarshalXDR(e *xdr.Encoder) error {
+	if err := e.PutArrayLen(len(v.FfmDataServers), xdr.Unbounded); err != nil {
+		return fmt.Errorf("ffm_data_servers: %w", err)
+	}
+	for i := range v.FfmDataServers {
+		if err := v.FfmDataServers[i].MarshalXDR(e); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *FfMirror4) UnmarshalXDR(d *xdr.Decoder) error {
+	{
+		n, err := d.ArrayLen(xdr.Unbounded)
+		if err != nil {
+			return fmt.Errorf("ffm_data_servers: %w", err)
+		}
+		v.FfmDataServers = make([]FfDataServer4, n)
+		for i := range v.FfmDataServers {
+			if err := v.FfmDataServers[i].UnmarshalXDR(d); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// FfLayout4 is the XDR struct ff_layout4.
+type FfLayout4 struct {
+	FflStripeUnit       Length4
+	FflMirrors          []FfMirror4
+	FflFlags            FfFlags4
+	FflStatsCollectHint Uint32T
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *FfLayout4) MarshalXDR(e *xdr.Encoder) error {
+	if err := v.FflStripeUnit.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := e.PutArrayLen(len(v.FflMirrors), xdr.Unbounded); err != nil {
+		return fmt.Errorf("ffl_mirrors: %w", err)
+	}
+	for i := range v.FflMirrors {
+		if err := v.FflMirrors[i].MarshalXDR(e); err != nil {
+			return err
+		}
+	}
+	if err := v.FflFlags.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.FflStatsCollectHint.MarshalXDR(e); err != nil {
+		return err
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *FfLayout4) UnmarshalXDR(d *xdr.Decoder) error {
+	if err := v.FflStripeUnit.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	{
+		n, err := d.ArrayLen(xdr.Unbounded)
+		if err != nil {
+			return fmt.Errorf("ffl_mirrors: %w", err)
+		}
+		v.FflMirrors = make([]FfMirror4, n)
+		for i := range v.FflMirrors {
+			if err := v.FflMirrors[i].UnmarshalXDR(d); err != nil {
+				return err
+			}
+		}
+	}
+	if err := v.FflFlags.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.FflStatsCollectHint.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// FfIoerr4 is the XDR struct ff_ioerr4.
+type FfIoerr4 struct {
+	FfieOffset  Offset4
+	FfieLength  Length4
+	FfieStateid Stateid4
+	FfieErrors  []DeviceError4
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *FfIoerr4) MarshalXDR(e *xdr.Encoder) error {
+	if err := v.FfieOffset.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.FfieLength.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.FfieStateid.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := e.PutArrayLen(len(v.FfieErrors), xdr.Unbounded); err != nil {
+		return fmt.Errorf("ffie_errors: %w", err)
+	}
+	for i := range v.FfieErrors {
+		if err := v.FfieErrors[i].MarshalXDR(e); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *FfIoerr4) UnmarshalXDR(d *xdr.Decoder) error {
+	if err := v.FfieOffset.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.FfieLength.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.FfieStateid.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	{
+		n, err := d.ArrayLen(xdr.Unbounded)
+		if err != nil {
+			return fmt.Errorf("ffie_errors: %w", err)
+		}
+		v.FfieErrors = make([]DeviceError4, n)
+		for i := range v.FfieErrors {
+			if err := v.FfieErrors[i].UnmarshalXDR(d); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// FfIoLatency4 is the XDR struct ff_io_latency4.
+type FfIoLatency4 struct {
+	FfilOpsRequested            Uint64T
+	FfilBytesRequested          Uint64T
+	FfilOpsCompleted            Uint64T
+	FfilBytesCompleted          Uint64T
+	FfilBytesNotDelivered       Uint64T
+	FfilTotalBusyTime           Nfstime4
+	FfilAggregateCompletionTime Nfstime4
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *FfIoLatency4) MarshalXDR(e *xdr.Encoder) error {
+	if err := v.FfilOpsRequested.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.FfilBytesRequested.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.FfilOpsCompleted.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.FfilBytesCompleted.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.FfilBytesNotDelivered.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.FfilTotalBusyTime.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.FfilAggregateCompletionTime.MarshalXDR(e); err != nil {
+		return err
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *FfIoLatency4) UnmarshalXDR(d *xdr.Decoder) error {
+	if err := v.FfilOpsRequested.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.FfilBytesRequested.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.FfilOpsCompleted.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.FfilBytesCompleted.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.FfilBytesNotDelivered.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.FfilTotalBusyTime.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.FfilAggregateCompletionTime.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// FfLayoutupdate4 is the XDR struct ff_layoutupdate4.
+type FfLayoutupdate4 struct {
+	FflAddr     Netaddr4
+	FflFhandle  NfsFh4
+	FflRead     FfIoLatency4
+	FflWrite    FfIoLatency4
+	FflDuration Nfstime4
+	FflLocal    bool
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *FfLayoutupdate4) MarshalXDR(e *xdr.Encoder) error {
+	if err := v.FflAddr.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.FflFhandle.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.FflRead.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.FflWrite.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.FflDuration.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := e.PutBool(v.FflLocal); err != nil {
+		return err
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *FfLayoutupdate4) UnmarshalXDR(d *xdr.Decoder) error {
+	if err := v.FflAddr.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.FflFhandle.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.FflRead.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.FflWrite.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.FflDuration.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	{
+		val, err := d.Bool()
+		if err != nil {
+			return err
+		}
+		v.FflLocal = val
+	}
+	return nil
+}
+
+// FfIostats4 is the XDR struct ff_iostats4.
+type FfIostats4 struct {
+	FfisOffset       Offset4
+	FfisLength       Length4
+	FfisStateid      Stateid4
+	FfisRead         IoInfo4
+	FfisWrite        IoInfo4
+	FfisDeviceid     Deviceid4
+	FfisLayoutupdate FfLayoutupdate4
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *FfIostats4) MarshalXDR(e *xdr.Encoder) error {
+	if err := v.FfisOffset.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.FfisLength.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.FfisStateid.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.FfisRead.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.FfisWrite.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.FfisDeviceid.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.FfisLayoutupdate.MarshalXDR(e); err != nil {
+		return err
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *FfIostats4) UnmarshalXDR(d *xdr.Decoder) error {
+	if err := v.FfisOffset.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.FfisLength.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.FfisStateid.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.FfisRead.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.FfisWrite.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.FfisDeviceid.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.FfisLayoutupdate.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// FfLayoutreturn4 is the XDR struct ff_layoutreturn4.
+type FfLayoutreturn4 struct {
+	FflrIoerrReport   []FfIoerr4
+	FflrIostatsReport []FfIostats4
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *FfLayoutreturn4) MarshalXDR(e *xdr.Encoder) error {
+	if err := e.PutArrayLen(len(v.FflrIoerrReport), xdr.Unbounded); err != nil {
+		return fmt.Errorf("fflr_ioerr_report: %w", err)
+	}
+	for i := range v.FflrIoerrReport {
+		if err := v.FflrIoerrReport[i].MarshalXDR(e); err != nil {
+			return err
+		}
+	}
+	if err := e.PutArrayLen(len(v.FflrIostatsReport), xdr.Unbounded); err != nil {
+		return fmt.Errorf("fflr_iostats_report: %w", err)
+	}
+	for i := range v.FflrIostatsReport {
+		if err := v.FflrIostatsReport[i].MarshalXDR(e); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *FfLayoutreturn4) UnmarshalXDR(d *xdr.Decoder) error {
+	{
+		n, err := d.ArrayLen(xdr.Unbounded)
+		if err != nil {
+			return fmt.Errorf("fflr_ioerr_report: %w", err)
+		}
+		v.FflrIoerrReport = make([]FfIoerr4, n)
+		for i := range v.FflrIoerrReport {
+			if err := v.FflrIoerrReport[i].UnmarshalXDR(d); err != nil {
+				return err
+			}
+		}
+	}
+	{
+		n, err := d.ArrayLen(xdr.Unbounded)
+		if err != nil {
+			return fmt.Errorf("fflr_iostats_report: %w", err)
+		}
+		v.FflrIostatsReport = make([]FfIostats4, n)
+		for i := range v.FflrIostatsReport {
+			if err := v.FflrIostatsReport[i].UnmarshalXDR(d); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// FfMirrorsHint is the XDR union ff_mirrors_hint.
+type FfMirrorsHint struct {
+	FfmcValid   bool
+	FfmcMirrors Uint32T
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *FfMirrorsHint) MarshalXDR(e *xdr.Encoder) error {
+	if err := e.PutBool(v.FfmcValid); err != nil {
+		return err
+	}
+	switch v.FfmcValid {
+	case true:
+		if err := v.FfmcMirrors.MarshalXDR(e); err != nil {
+			return err
+		}
+	case false:
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *FfMirrorsHint) UnmarshalXDR(d *xdr.Decoder) error {
+	{
+		val, err := d.Bool()
+		if err != nil {
+			return err
+		}
+		v.FfmcValid = val
+	}
+	switch v.FfmcValid {
+	case true:
+		if err := v.FfmcMirrors.UnmarshalXDR(d); err != nil {
+			return err
+		}
+	case false:
+	}
+	return nil
+}
+
+// FfLayouthint4 is the XDR struct ff_layouthint4.
+type FfLayouthint4 struct {
+	FflhMirrorsHint FfMirrorsHint
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *FfLayouthint4) MarshalXDR(e *xdr.Encoder) error {
+	if err := v.FflhMirrorsHint.MarshalXDR(e); err != nil {
+		return err
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *FfLayouthint4) UnmarshalXDR(d *xdr.Decoder) error {
+	if err := v.FflhMirrorsHint.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// RCA4_TYPE_MASK_FF_LAYOUT_MIN is the XDR constant RCA4_TYPE_MASK_FF_LAYOUT_MIN.
+const RCA4_TYPE_MASK_FF_LAYOUT_MIN = 16
+
+// RCA4_TYPE_MASK_FF_LAYOUT_MAX is the XDR constant RCA4_TYPE_MASK_FF_LAYOUT_MAX.
+const RCA4_TYPE_MASK_FF_LAYOUT_MAX = 17
+
+// FfCbRecallAnyMask is the XDR enum ff_cb_recall_any_mask.
+type FfCbRecallAnyMask int32
+
+const (
+	PNFS_FF_RCA4_TYPE_MASK_READ FfCbRecallAnyMask = 16
+	PNFS_FF_RCA4_TYPE_MASK_RW   FfCbRecallAnyMask = 17
+)
+
+var _FfCbRecallAnyMaskNames = map[FfCbRecallAnyMask]string{
+	PNFS_FF_RCA4_TYPE_MASK_READ: "PNFS_FF_RCA4_TYPE_MASK_READ",
+	PNFS_FF_RCA4_TYPE_MASK_RW:   "PNFS_FF_RCA4_TYPE_MASK_RW",
+}
+
+func (v FfCbRecallAnyMask) String() string {
+	if s, ok := _FfCbRecallAnyMaskNames[v]; ok {
+		return s
+	}
+	return fmt.Sprintf("FfCbRecallAnyMask(%d)", int32(v))
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v FfCbRecallAnyMask) MarshalXDR(e *xdr.Encoder) error {
+	return e.PutInt32(int32(v))
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler. Values outside the enum are
+// kept: protocols add values in later revisions.
+func (v *FfCbRecallAnyMask) UnmarshalXDR(d *xdr.Decoder) error {
+	x, err := d.Int32()
+	*v = FfCbRecallAnyMask(x)
+	return err
+}
+
+// PnfsBlockSigComponent4 is the XDR struct pnfs_block_sig_component4.
+type PnfsBlockSigComponent4 struct {
+	BscSigOffset Int64T
+	BscContents  []byte
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *PnfsBlockSigComponent4) MarshalXDR(e *xdr.Encoder) error {
+	if err := v.BscSigOffset.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := e.PutOpaque(v.BscContents, xdr.Unbounded); err != nil {
+		return fmt.Errorf("bsc_contents: %w", err)
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *PnfsBlockSigComponent4) UnmarshalXDR(d *xdr.Decoder) error {
+	if err := v.BscSigOffset.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	{
+		b, err := d.Opaque(xdr.Unbounded)
+		if err != nil {
+			return fmt.Errorf("bsc_contents: %w", err)
+		}
+		v.BscContents = b
+	}
+	return nil
+}
+
+// PnfsBlockVolumeType4 is the XDR enum pnfs_block_volume_type4.
+type PnfsBlockVolumeType4 int32
+
+const (
+	PNFS_BLOCK_VOLUME_SIMPLE PnfsBlockVolumeType4 = 0
+	PNFS_BLOCK_VOLUME_SLICE  PnfsBlockVolumeType4 = 1
+	PNFS_BLOCK_VOLUME_CONCAT PnfsBlockVolumeType4 = 2
+	PNFS_BLOCK_VOLUME_STRIPE PnfsBlockVolumeType4 = 3
+)
+
+var _PnfsBlockVolumeType4Names = map[PnfsBlockVolumeType4]string{
+	PNFS_BLOCK_VOLUME_SIMPLE: "PNFS_BLOCK_VOLUME_SIMPLE",
+	PNFS_BLOCK_VOLUME_SLICE:  "PNFS_BLOCK_VOLUME_SLICE",
+	PNFS_BLOCK_VOLUME_CONCAT: "PNFS_BLOCK_VOLUME_CONCAT",
+	PNFS_BLOCK_VOLUME_STRIPE: "PNFS_BLOCK_VOLUME_STRIPE",
+}
+
+func (v PnfsBlockVolumeType4) String() string {
+	if s, ok := _PnfsBlockVolumeType4Names[v]; ok {
+		return s
+	}
+	return fmt.Sprintf("PnfsBlockVolumeType4(%d)", int32(v))
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v PnfsBlockVolumeType4) MarshalXDR(e *xdr.Encoder) error {
+	return e.PutInt32(int32(v))
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler. Values outside the enum are
+// kept: protocols add values in later revisions.
+func (v *PnfsBlockVolumeType4) UnmarshalXDR(d *xdr.Decoder) error {
+	x, err := d.Int32()
+	*v = PnfsBlockVolumeType4(x)
+	return err
+}
+
+// PNFS_BLOCK_MAX_SIG_COMP is the XDR constant PNFS_BLOCK_MAX_SIG_COMP.
+const PNFS_BLOCK_MAX_SIG_COMP = 16
+
+// PnfsBlockSimpleVolumeInfo4 is the XDR struct pnfs_block_simple_volume_info4.
+type PnfsBlockSimpleVolumeInfo4 struct {
+	BsvDs []PnfsBlockSigComponent4
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *PnfsBlockSimpleVolumeInfo4) MarshalXDR(e *xdr.Encoder) error {
+	if err := e.PutArrayLen(len(v.BsvDs), PNFS_BLOCK_MAX_SIG_COMP); err != nil {
+		return fmt.Errorf("bsv_ds: %w", err)
+	}
+	for i := range v.BsvDs {
+		if err := v.BsvDs[i].MarshalXDR(e); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *PnfsBlockSimpleVolumeInfo4) UnmarshalXDR(d *xdr.Decoder) error {
+	{
+		n, err := d.ArrayLen(PNFS_BLOCK_MAX_SIG_COMP)
+		if err != nil {
+			return fmt.Errorf("bsv_ds: %w", err)
+		}
+		v.BsvDs = make([]PnfsBlockSigComponent4, n)
+		for i := range v.BsvDs {
+			if err := v.BsvDs[i].UnmarshalXDR(d); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// PnfsBlockSliceVolumeInfo4 is the XDR struct pnfs_block_slice_volume_info4.
+type PnfsBlockSliceVolumeInfo4 struct {
+	BsvStart  Offset4
+	BsvLength Length4
+	BsvVolume Uint32T
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *PnfsBlockSliceVolumeInfo4) MarshalXDR(e *xdr.Encoder) error {
+	if err := v.BsvStart.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.BsvLength.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.BsvVolume.MarshalXDR(e); err != nil {
+		return err
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *PnfsBlockSliceVolumeInfo4) UnmarshalXDR(d *xdr.Decoder) error {
+	if err := v.BsvStart.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.BsvLength.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.BsvVolume.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// PnfsBlockConcatVolumeInfo4 is the XDR struct pnfs_block_concat_volume_info4.
+type PnfsBlockConcatVolumeInfo4 struct {
+	BcvVolumes []Uint32T
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *PnfsBlockConcatVolumeInfo4) MarshalXDR(e *xdr.Encoder) error {
+	if err := e.PutArrayLen(len(v.BcvVolumes), xdr.Unbounded); err != nil {
+		return fmt.Errorf("bcv_volumes: %w", err)
+	}
+	for i := range v.BcvVolumes {
+		if err := v.BcvVolumes[i].MarshalXDR(e); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *PnfsBlockConcatVolumeInfo4) UnmarshalXDR(d *xdr.Decoder) error {
+	{
+		n, err := d.ArrayLen(xdr.Unbounded)
+		if err != nil {
+			return fmt.Errorf("bcv_volumes: %w", err)
+		}
+		v.BcvVolumes = make([]Uint32T, n)
+		for i := range v.BcvVolumes {
+			val, _ := d.Uint32()
+			v.BcvVolumes[i] = Uint32T(val)
+		}
+	}
+	return nil
+}
+
+// PnfsBlockStripeVolumeInfo4 is the XDR struct pnfs_block_stripe_volume_info4.
+type PnfsBlockStripeVolumeInfo4 struct {
+	BsvStripeUnit Length4
+	BsvVolumes    []Uint32T
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *PnfsBlockStripeVolumeInfo4) MarshalXDR(e *xdr.Encoder) error {
+	if err := v.BsvStripeUnit.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := e.PutArrayLen(len(v.BsvVolumes), xdr.Unbounded); err != nil {
+		return fmt.Errorf("bsv_volumes: %w", err)
+	}
+	for i := range v.BsvVolumes {
+		if err := v.BsvVolumes[i].MarshalXDR(e); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *PnfsBlockStripeVolumeInfo4) UnmarshalXDR(d *xdr.Decoder) error {
+	if err := v.BsvStripeUnit.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	{
+		n, err := d.ArrayLen(xdr.Unbounded)
+		if err != nil {
+			return fmt.Errorf("bsv_volumes: %w", err)
+		}
+		v.BsvVolumes = make([]Uint32T, n)
+		for i := range v.BsvVolumes {
+			val, _ := d.Uint32()
+			v.BsvVolumes[i] = Uint32T(val)
+		}
+	}
+	return nil
+}
+
+// PnfsBlockVolume4 is the XDR union pnfs_block_volume4.
+type PnfsBlockVolume4 struct {
+	Type         PnfsBlockVolumeType4
+	BvSimpleInfo *PnfsBlockSimpleVolumeInfo4
+	BvSliceInfo  *PnfsBlockSliceVolumeInfo4
+	BvConcatInfo *PnfsBlockConcatVolumeInfo4
+	BvStripeInfo *PnfsBlockStripeVolumeInfo4
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *PnfsBlockVolume4) MarshalXDR(e *xdr.Encoder) error {
+	if err := v.Type.MarshalXDR(e); err != nil {
+		return err
+	}
+	switch v.Type {
+	case PnfsBlockVolumeType4(PNFS_BLOCK_VOLUME_SIMPLE):
+		{
+			x := v.BvSimpleInfo
+			if x == nil {
+				x = new(PnfsBlockSimpleVolumeInfo4)
+			}
+			if err := x.MarshalXDR(e); err != nil {
+				return err
+			}
+		}
+	case PnfsBlockVolumeType4(PNFS_BLOCK_VOLUME_SLICE):
+		{
+			x := v.BvSliceInfo
+			if x == nil {
+				x = new(PnfsBlockSliceVolumeInfo4)
+			}
+			if err := x.MarshalXDR(e); err != nil {
+				return err
+			}
+		}
+	case PnfsBlockVolumeType4(PNFS_BLOCK_VOLUME_CONCAT):
+		{
+			x := v.BvConcatInfo
+			if x == nil {
+				x = new(PnfsBlockConcatVolumeInfo4)
+			}
+			if err := x.MarshalXDR(e); err != nil {
+				return err
+			}
+		}
+	case PnfsBlockVolumeType4(PNFS_BLOCK_VOLUME_STRIPE):
+		{
+			x := v.BvStripeInfo
+			if x == nil {
+				x = new(PnfsBlockStripeVolumeInfo4)
+			}
+			if err := x.MarshalXDR(e); err != nil {
+				return err
+			}
+		}
+	default:
+		return fmt.Errorf("pnfs_block_volume4: %w: %v", xdr.ErrBadUnion, v.Type)
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *PnfsBlockVolume4) UnmarshalXDR(d *xdr.Decoder) error {
+	if err := v.Type.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	switch v.Type {
+	case PnfsBlockVolumeType4(PNFS_BLOCK_VOLUME_SIMPLE):
+		v.BvSimpleInfo = new(PnfsBlockSimpleVolumeInfo4)
+		if err := v.BvSimpleInfo.UnmarshalXDR(d); err != nil {
+			return err
+		}
+	case PnfsBlockVolumeType4(PNFS_BLOCK_VOLUME_SLICE):
+		v.BvSliceInfo = new(PnfsBlockSliceVolumeInfo4)
+		if err := v.BvSliceInfo.UnmarshalXDR(d); err != nil {
+			return err
+		}
+	case PnfsBlockVolumeType4(PNFS_BLOCK_VOLUME_CONCAT):
+		v.BvConcatInfo = new(PnfsBlockConcatVolumeInfo4)
+		if err := v.BvConcatInfo.UnmarshalXDR(d); err != nil {
+			return err
+		}
+	case PnfsBlockVolumeType4(PNFS_BLOCK_VOLUME_STRIPE):
+		v.BvStripeInfo = new(PnfsBlockStripeVolumeInfo4)
+		if err := v.BvStripeInfo.UnmarshalXDR(d); err != nil {
+			return err
+		}
+	default:
+		return fmt.Errorf("pnfs_block_volume4: %w: %v", xdr.ErrBadUnion, v.Type)
+	}
+	return nil
+}
+
+// PnfsBlockDeviceaddr4 is the XDR struct pnfs_block_deviceaddr4.
+type PnfsBlockDeviceaddr4 struct {
+	BdaVolumes []PnfsBlockVolume4
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *PnfsBlockDeviceaddr4) MarshalXDR(e *xdr.Encoder) error {
+	if err := e.PutArrayLen(len(v.BdaVolumes), xdr.Unbounded); err != nil {
+		return fmt.Errorf("bda_volumes: %w", err)
+	}
+	for i := range v.BdaVolumes {
+		if err := v.BdaVolumes[i].MarshalXDR(e); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *PnfsBlockDeviceaddr4) UnmarshalXDR(d *xdr.Decoder) error {
+	{
+		n, err := d.ArrayLen(xdr.Unbounded)
+		if err != nil {
+			return fmt.Errorf("bda_volumes: %w", err)
+		}
+		v.BdaVolumes = make([]PnfsBlockVolume4, n)
+		for i := range v.BdaVolumes {
+			if err := v.BdaVolumes[i].UnmarshalXDR(d); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// PnfsBlockExtentState4 is the XDR enum pnfs_block_extent_state4.
+type PnfsBlockExtentState4 int32
+
+const (
+	PNFS_BLOCK_READ_WRITE_DATA PnfsBlockExtentState4 = 0
+	PNFS_BLOCK_READ_DATA       PnfsBlockExtentState4 = 1
+	PNFS_BLOCK_INVALID_DATA    PnfsBlockExtentState4 = 2
+	PNFS_BLOCK_NONE_DATA       PnfsBlockExtentState4 = 3
+)
+
+var _PnfsBlockExtentState4Names = map[PnfsBlockExtentState4]string{
+	PNFS_BLOCK_READ_WRITE_DATA: "PNFS_BLOCK_READ_WRITE_DATA",
+	PNFS_BLOCK_READ_DATA:       "PNFS_BLOCK_READ_DATA",
+	PNFS_BLOCK_INVALID_DATA:    "PNFS_BLOCK_INVALID_DATA",
+	PNFS_BLOCK_NONE_DATA:       "PNFS_BLOCK_NONE_DATA",
+}
+
+func (v PnfsBlockExtentState4) String() string {
+	if s, ok := _PnfsBlockExtentState4Names[v]; ok {
+		return s
+	}
+	return fmt.Sprintf("PnfsBlockExtentState4(%d)", int32(v))
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v PnfsBlockExtentState4) MarshalXDR(e *xdr.Encoder) error {
+	return e.PutInt32(int32(v))
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler. Values outside the enum are
+// kept: protocols add values in later revisions.
+func (v *PnfsBlockExtentState4) UnmarshalXDR(d *xdr.Decoder) error {
+	x, err := d.Int32()
+	*v = PnfsBlockExtentState4(x)
+	return err
+}
+
+// PnfsBlockExtent4 is the XDR struct pnfs_block_extent4.
+type PnfsBlockExtent4 struct {
+	BexVolId         Deviceid4
+	BexFileOffset    Offset4
+	BexLength        Length4
+	BexStorageOffset Offset4
+	BexState         PnfsBlockExtentState4
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *PnfsBlockExtent4) MarshalXDR(e *xdr.Encoder) error {
+	if err := v.BexVolId.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.BexFileOffset.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.BexLength.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.BexStorageOffset.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.BexState.MarshalXDR(e); err != nil {
+		return err
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *PnfsBlockExtent4) UnmarshalXDR(d *xdr.Decoder) error {
+	if err := v.BexVolId.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.BexFileOffset.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.BexLength.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.BexStorageOffset.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.BexState.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// PnfsBlockLayout4 is the XDR struct pnfs_block_layout4.
+type PnfsBlockLayout4 struct {
+	BloExtents []PnfsBlockExtent4
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *PnfsBlockLayout4) MarshalXDR(e *xdr.Encoder) error {
+	if err := e.PutArrayLen(len(v.BloExtents), xdr.Unbounded); err != nil {
+		return fmt.Errorf("blo_extents: %w", err)
+	}
+	for i := range v.BloExtents {
+		if err := v.BloExtents[i].MarshalXDR(e); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *PnfsBlockLayout4) UnmarshalXDR(d *xdr.Decoder) error {
+	{
+		n, err := d.ArrayLen(xdr.Unbounded)
+		if err != nil {
+			return fmt.Errorf("blo_extents: %w", err)
+		}
+		v.BloExtents = make([]PnfsBlockExtent4, n)
+		for i := range v.BloExtents {
+			if err := v.BloExtents[i].UnmarshalXDR(d); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// PnfsBlockLayoutupdate4 is the XDR struct pnfs_block_layoutupdate4.
+type PnfsBlockLayoutupdate4 struct {
+	BluCommitList []PnfsBlockExtent4
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *PnfsBlockLayoutupdate4) MarshalXDR(e *xdr.Encoder) error {
+	if err := e.PutArrayLen(len(v.BluCommitList), xdr.Unbounded); err != nil {
+		return fmt.Errorf("blu_commit_list: %w", err)
+	}
+	for i := range v.BluCommitList {
+		if err := v.BluCommitList[i].MarshalXDR(e); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *PnfsBlockLayoutupdate4) UnmarshalXDR(d *xdr.Decoder) error {
+	{
+		n, err := d.ArrayLen(xdr.Unbounded)
+		if err != nil {
+			return fmt.Errorf("blu_commit_list: %w", err)
+		}
+		v.BluCommitList = make([]PnfsBlockExtent4, n)
+		for i := range v.BluCommitList {
+			if err := v.BluCommitList[i].UnmarshalXDR(d); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// PnfsBlockLayouthint4 is the XDR struct pnfs_block_layouthint4.
+type PnfsBlockLayouthint4 struct {
+	BlhMaximumIoTime Uint64T
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *PnfsBlockLayouthint4) MarshalXDR(e *xdr.Encoder) error {
+	if err := v.BlhMaximumIoTime.MarshalXDR(e); err != nil {
+		return err
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *PnfsBlockLayouthint4) UnmarshalXDR(d *xdr.Decoder) error {
+	if err := v.BlhMaximumIoTime.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// PnfsScsiVolumeType4 is the XDR enum pnfs_scsi_volume_type4.
+type PnfsScsiVolumeType4 int32
+
+const (
+	PNFS_SCSI_VOLUME_SLICE  PnfsScsiVolumeType4 = 1
+	PNFS_SCSI_VOLUME_CONCAT PnfsScsiVolumeType4 = 2
+	PNFS_SCSI_VOLUME_STRIPE PnfsScsiVolumeType4 = 3
+	PNFS_SCSI_VOLUME_BASE   PnfsScsiVolumeType4 = 4
+)
+
+var _PnfsScsiVolumeType4Names = map[PnfsScsiVolumeType4]string{
+	PNFS_SCSI_VOLUME_SLICE:  "PNFS_SCSI_VOLUME_SLICE",
+	PNFS_SCSI_VOLUME_CONCAT: "PNFS_SCSI_VOLUME_CONCAT",
+	PNFS_SCSI_VOLUME_STRIPE: "PNFS_SCSI_VOLUME_STRIPE",
+	PNFS_SCSI_VOLUME_BASE:   "PNFS_SCSI_VOLUME_BASE",
+}
+
+func (v PnfsScsiVolumeType4) String() string {
+	if s, ok := _PnfsScsiVolumeType4Names[v]; ok {
+		return s
+	}
+	return fmt.Sprintf("PnfsScsiVolumeType4(%d)", int32(v))
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v PnfsScsiVolumeType4) MarshalXDR(e *xdr.Encoder) error {
+	return e.PutInt32(int32(v))
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler. Values outside the enum are
+// kept: protocols add values in later revisions.
+func (v *PnfsScsiVolumeType4) UnmarshalXDR(d *xdr.Decoder) error {
+	x, err := d.Int32()
+	*v = PnfsScsiVolumeType4(x)
+	return err
+}
+
+// PnfsScsiCodeSet is the XDR enum pnfs_scsi_code_set.
+type PnfsScsiCodeSet int32
+
+const (
+	PS_CODE_SET_BINARY PnfsScsiCodeSet = 1
+	PS_CODE_SET_ASCII  PnfsScsiCodeSet = 2
+	PS_CODE_SET_UTF8   PnfsScsiCodeSet = 3
+)
+
+var _PnfsScsiCodeSetNames = map[PnfsScsiCodeSet]string{
+	PS_CODE_SET_BINARY: "PS_CODE_SET_BINARY",
+	PS_CODE_SET_ASCII:  "PS_CODE_SET_ASCII",
+	PS_CODE_SET_UTF8:   "PS_CODE_SET_UTF8",
+}
+
+func (v PnfsScsiCodeSet) String() string {
+	if s, ok := _PnfsScsiCodeSetNames[v]; ok {
+		return s
+	}
+	return fmt.Sprintf("PnfsScsiCodeSet(%d)", int32(v))
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v PnfsScsiCodeSet) MarshalXDR(e *xdr.Encoder) error {
+	return e.PutInt32(int32(v))
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler. Values outside the enum are
+// kept: protocols add values in later revisions.
+func (v *PnfsScsiCodeSet) UnmarshalXDR(d *xdr.Decoder) error {
+	x, err := d.Int32()
+	*v = PnfsScsiCodeSet(x)
+	return err
+}
+
+// PnfsScsiDesignatorType is the XDR enum pnfs_scsi_designator_type.
+type PnfsScsiDesignatorType int32
+
+const (
+	PS_DESIGNATOR_T10   PnfsScsiDesignatorType = 1
+	PS_DESIGNATOR_EUI64 PnfsScsiDesignatorType = 2
+	PS_DESIGNATOR_NAA   PnfsScsiDesignatorType = 3
+	PS_DESIGNATOR_NAME  PnfsScsiDesignatorType = 8
+)
+
+var _PnfsScsiDesignatorTypeNames = map[PnfsScsiDesignatorType]string{
+	PS_DESIGNATOR_T10:   "PS_DESIGNATOR_T10",
+	PS_DESIGNATOR_EUI64: "PS_DESIGNATOR_EUI64",
+	PS_DESIGNATOR_NAA:   "PS_DESIGNATOR_NAA",
+	PS_DESIGNATOR_NAME:  "PS_DESIGNATOR_NAME",
+}
+
+func (v PnfsScsiDesignatorType) String() string {
+	if s, ok := _PnfsScsiDesignatorTypeNames[v]; ok {
+		return s
+	}
+	return fmt.Sprintf("PnfsScsiDesignatorType(%d)", int32(v))
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v PnfsScsiDesignatorType) MarshalXDR(e *xdr.Encoder) error {
+	return e.PutInt32(int32(v))
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler. Values outside the enum are
+// kept: protocols add values in later revisions.
+func (v *PnfsScsiDesignatorType) UnmarshalXDR(d *xdr.Decoder) error {
+	x, err := d.Int32()
+	*v = PnfsScsiDesignatorType(x)
+	return err
+}
+
+// PnfsScsiBaseVolumeInfo4 is the XDR struct pnfs_scsi_base_volume_info4.
+type PnfsScsiBaseVolumeInfo4 struct {
+	SbvCodeSet        PnfsScsiCodeSet
+	SbvDesignatorType PnfsScsiDesignatorType
+	SbvDesignator     []byte
+	SbvPrKey          Uint64T
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *PnfsScsiBaseVolumeInfo4) MarshalXDR(e *xdr.Encoder) error {
+	if err := v.SbvCodeSet.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.SbvDesignatorType.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := e.PutOpaque(v.SbvDesignator, xdr.Unbounded); err != nil {
+		return fmt.Errorf("sbv_designator: %w", err)
+	}
+	if err := v.SbvPrKey.MarshalXDR(e); err != nil {
+		return err
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *PnfsScsiBaseVolumeInfo4) UnmarshalXDR(d *xdr.Decoder) error {
+	if err := v.SbvCodeSet.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.SbvDesignatorType.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	{
+		b, err := d.Opaque(xdr.Unbounded)
+		if err != nil {
+			return fmt.Errorf("sbv_designator: %w", err)
+		}
+		v.SbvDesignator = b
+	}
+	if err := v.SbvPrKey.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// PnfsScsiSliceVolumeInfo4 is the XDR struct pnfs_scsi_slice_volume_info4.
+type PnfsScsiSliceVolumeInfo4 struct {
+	SsvStart  Offset4
+	SsvLength Length4
+	SsvVolume Uint32T
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *PnfsScsiSliceVolumeInfo4) MarshalXDR(e *xdr.Encoder) error {
+	if err := v.SsvStart.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.SsvLength.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.SsvVolume.MarshalXDR(e); err != nil {
+		return err
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *PnfsScsiSliceVolumeInfo4) UnmarshalXDR(d *xdr.Decoder) error {
+	if err := v.SsvStart.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.SsvLength.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.SsvVolume.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// PnfsScsiConcatVolumeInfo4 is the XDR struct pnfs_scsi_concat_volume_info4.
+type PnfsScsiConcatVolumeInfo4 struct {
+	ScvVolumes []Uint32T
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *PnfsScsiConcatVolumeInfo4) MarshalXDR(e *xdr.Encoder) error {
+	if err := e.PutArrayLen(len(v.ScvVolumes), xdr.Unbounded); err != nil {
+		return fmt.Errorf("scv_volumes: %w", err)
+	}
+	for i := range v.ScvVolumes {
+		if err := v.ScvVolumes[i].MarshalXDR(e); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *PnfsScsiConcatVolumeInfo4) UnmarshalXDR(d *xdr.Decoder) error {
+	{
+		n, err := d.ArrayLen(xdr.Unbounded)
+		if err != nil {
+			return fmt.Errorf("scv_volumes: %w", err)
+		}
+		v.ScvVolumes = make([]Uint32T, n)
+		for i := range v.ScvVolumes {
+			val, _ := d.Uint32()
+			v.ScvVolumes[i] = Uint32T(val)
+		}
+	}
+	return nil
+}
+
+// PnfsScsiStripeVolumeInfo4 is the XDR struct pnfs_scsi_stripe_volume_info4.
+type PnfsScsiStripeVolumeInfo4 struct {
+	SsvStripeUnit Length4
+	SsvVolumes    []Uint32T
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *PnfsScsiStripeVolumeInfo4) MarshalXDR(e *xdr.Encoder) error {
+	if err := v.SsvStripeUnit.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := e.PutArrayLen(len(v.SsvVolumes), xdr.Unbounded); err != nil {
+		return fmt.Errorf("ssv_volumes: %w", err)
+	}
+	for i := range v.SsvVolumes {
+		if err := v.SsvVolumes[i].MarshalXDR(e); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *PnfsScsiStripeVolumeInfo4) UnmarshalXDR(d *xdr.Decoder) error {
+	if err := v.SsvStripeUnit.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	{
+		n, err := d.ArrayLen(xdr.Unbounded)
+		if err != nil {
+			return fmt.Errorf("ssv_volumes: %w", err)
+		}
+		v.SsvVolumes = make([]Uint32T, n)
+		for i := range v.SsvVolumes {
+			val, _ := d.Uint32()
+			v.SsvVolumes[i] = Uint32T(val)
+		}
+	}
+	return nil
+}
+
+// PnfsScsiVolume4 is the XDR union pnfs_scsi_volume4.
+type PnfsScsiVolume4 struct {
+	Type         PnfsScsiVolumeType4
+	SvSimpleInfo *PnfsScsiBaseVolumeInfo4
+	SvSliceInfo  *PnfsScsiSliceVolumeInfo4
+	SvConcatInfo *PnfsScsiConcatVolumeInfo4
+	SvStripeInfo *PnfsScsiStripeVolumeInfo4
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *PnfsScsiVolume4) MarshalXDR(e *xdr.Encoder) error {
+	if err := v.Type.MarshalXDR(e); err != nil {
+		return err
+	}
+	switch v.Type {
+	case PnfsScsiVolumeType4(PNFS_SCSI_VOLUME_BASE):
+		{
+			x := v.SvSimpleInfo
+			if x == nil {
+				x = new(PnfsScsiBaseVolumeInfo4)
+			}
+			if err := x.MarshalXDR(e); err != nil {
+				return err
+			}
+		}
+	case PnfsScsiVolumeType4(PNFS_SCSI_VOLUME_SLICE):
+		{
+			x := v.SvSliceInfo
+			if x == nil {
+				x = new(PnfsScsiSliceVolumeInfo4)
+			}
+			if err := x.MarshalXDR(e); err != nil {
+				return err
+			}
+		}
+	case PnfsScsiVolumeType4(PNFS_SCSI_VOLUME_CONCAT):
+		{
+			x := v.SvConcatInfo
+			if x == nil {
+				x = new(PnfsScsiConcatVolumeInfo4)
+			}
+			if err := x.MarshalXDR(e); err != nil {
+				return err
+			}
+		}
+	case PnfsScsiVolumeType4(PNFS_SCSI_VOLUME_STRIPE):
+		{
+			x := v.SvStripeInfo
+			if x == nil {
+				x = new(PnfsScsiStripeVolumeInfo4)
+			}
+			if err := x.MarshalXDR(e); err != nil {
+				return err
+			}
+		}
+	default:
+		return fmt.Errorf("pnfs_scsi_volume4: %w: %v", xdr.ErrBadUnion, v.Type)
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *PnfsScsiVolume4) UnmarshalXDR(d *xdr.Decoder) error {
+	if err := v.Type.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	switch v.Type {
+	case PnfsScsiVolumeType4(PNFS_SCSI_VOLUME_BASE):
+		v.SvSimpleInfo = new(PnfsScsiBaseVolumeInfo4)
+		if err := v.SvSimpleInfo.UnmarshalXDR(d); err != nil {
+			return err
+		}
+	case PnfsScsiVolumeType4(PNFS_SCSI_VOLUME_SLICE):
+		v.SvSliceInfo = new(PnfsScsiSliceVolumeInfo4)
+		if err := v.SvSliceInfo.UnmarshalXDR(d); err != nil {
+			return err
+		}
+	case PnfsScsiVolumeType4(PNFS_SCSI_VOLUME_CONCAT):
+		v.SvConcatInfo = new(PnfsScsiConcatVolumeInfo4)
+		if err := v.SvConcatInfo.UnmarshalXDR(d); err != nil {
+			return err
+		}
+	case PnfsScsiVolumeType4(PNFS_SCSI_VOLUME_STRIPE):
+		v.SvStripeInfo = new(PnfsScsiStripeVolumeInfo4)
+		if err := v.SvStripeInfo.UnmarshalXDR(d); err != nil {
+			return err
+		}
+	default:
+		return fmt.Errorf("pnfs_scsi_volume4: %w: %v", xdr.ErrBadUnion, v.Type)
+	}
+	return nil
+}
+
+// PnfsScsiDeviceaddr4 is the XDR struct pnfs_scsi_deviceaddr4.
+type PnfsScsiDeviceaddr4 struct {
+	SdaVolumes []PnfsScsiVolume4
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *PnfsScsiDeviceaddr4) MarshalXDR(e *xdr.Encoder) error {
+	if err := e.PutArrayLen(len(v.SdaVolumes), xdr.Unbounded); err != nil {
+		return fmt.Errorf("sda_volumes: %w", err)
+	}
+	for i := range v.SdaVolumes {
+		if err := v.SdaVolumes[i].MarshalXDR(e); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *PnfsScsiDeviceaddr4) UnmarshalXDR(d *xdr.Decoder) error {
+	{
+		n, err := d.ArrayLen(xdr.Unbounded)
+		if err != nil {
+			return fmt.Errorf("sda_volumes: %w", err)
+		}
+		v.SdaVolumes = make([]PnfsScsiVolume4, n)
+		for i := range v.SdaVolumes {
+			if err := v.SdaVolumes[i].UnmarshalXDR(d); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// PnfsScsiExtentState4 is the XDR enum pnfs_scsi_extent_state4.
+type PnfsScsiExtentState4 int32
+
+const (
+	PNFS_SCSI_READ_WRITE_DATA PnfsScsiExtentState4 = 0
+	PNFS_SCSI_READ_DATA       PnfsScsiExtentState4 = 1
+	PNFS_SCSI_INVALID_DATA    PnfsScsiExtentState4 = 2
+	PNFS_SCSI_NONE_DATA       PnfsScsiExtentState4 = 3
+)
+
+var _PnfsScsiExtentState4Names = map[PnfsScsiExtentState4]string{
+	PNFS_SCSI_READ_WRITE_DATA: "PNFS_SCSI_READ_WRITE_DATA",
+	PNFS_SCSI_READ_DATA:       "PNFS_SCSI_READ_DATA",
+	PNFS_SCSI_INVALID_DATA:    "PNFS_SCSI_INVALID_DATA",
+	PNFS_SCSI_NONE_DATA:       "PNFS_SCSI_NONE_DATA",
+}
+
+func (v PnfsScsiExtentState4) String() string {
+	if s, ok := _PnfsScsiExtentState4Names[v]; ok {
+		return s
+	}
+	return fmt.Sprintf("PnfsScsiExtentState4(%d)", int32(v))
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v PnfsScsiExtentState4) MarshalXDR(e *xdr.Encoder) error {
+	return e.PutInt32(int32(v))
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler. Values outside the enum are
+// kept: protocols add values in later revisions.
+func (v *PnfsScsiExtentState4) UnmarshalXDR(d *xdr.Decoder) error {
+	x, err := d.Int32()
+	*v = PnfsScsiExtentState4(x)
+	return err
+}
+
+// PnfsScsiExtent4 is the XDR struct pnfs_scsi_extent4.
+type PnfsScsiExtent4 struct {
+	SeVolId         Deviceid4
+	SeFileOffset    Offset4
+	SeLength        Length4
+	SeStorageOffset Offset4
+	SeState         PnfsScsiExtentState4
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *PnfsScsiExtent4) MarshalXDR(e *xdr.Encoder) error {
+	if err := v.SeVolId.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.SeFileOffset.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.SeLength.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.SeStorageOffset.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.SeState.MarshalXDR(e); err != nil {
+		return err
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *PnfsScsiExtent4) UnmarshalXDR(d *xdr.Decoder) error {
+	if err := v.SeVolId.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.SeFileOffset.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.SeLength.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.SeStorageOffset.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.SeState.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// PnfsScsiLayout4 is the XDR struct pnfs_scsi_layout4.
+type PnfsScsiLayout4 struct {
+	SlExtents []PnfsScsiExtent4
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *PnfsScsiLayout4) MarshalXDR(e *xdr.Encoder) error {
+	if err := e.PutArrayLen(len(v.SlExtents), xdr.Unbounded); err != nil {
+		return fmt.Errorf("sl_extents: %w", err)
+	}
+	for i := range v.SlExtents {
+		if err := v.SlExtents[i].MarshalXDR(e); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *PnfsScsiLayout4) UnmarshalXDR(d *xdr.Decoder) error {
+	{
+		n, err := d.ArrayLen(xdr.Unbounded)
+		if err != nil {
+			return fmt.Errorf("sl_extents: %w", err)
+		}
+		v.SlExtents = make([]PnfsScsiExtent4, n)
+		for i := range v.SlExtents {
+			if err := v.SlExtents[i].UnmarshalXDR(d); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// PnfsScsiRange4 is the XDR struct pnfs_scsi_range4.
+type PnfsScsiRange4 struct {
+	SrFileOffset Offset4
+	SrLength     Length4
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *PnfsScsiRange4) MarshalXDR(e *xdr.Encoder) error {
+	if err := v.SrFileOffset.MarshalXDR(e); err != nil {
+		return err
+	}
+	if err := v.SrLength.MarshalXDR(e); err != nil {
+		return err
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *PnfsScsiRange4) UnmarshalXDR(d *xdr.Decoder) error {
+	if err := v.SrFileOffset.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	if err := v.SrLength.UnmarshalXDR(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// PnfsScsiLayoutupdate4 is the XDR struct pnfs_scsi_layoutupdate4.
+type PnfsScsiLayoutupdate4 struct {
+	SluCommitList []PnfsScsiRange4
+}
+
+// MarshalXDR implements xdr.Marshaler.
+func (v *PnfsScsiLayoutupdate4) MarshalXDR(e *xdr.Encoder) error {
+	if err := e.PutArrayLen(len(v.SluCommitList), xdr.Unbounded); err != nil {
+		return fmt.Errorf("slu_commit_list: %w", err)
+	}
+	for i := range v.SluCommitList {
+		if err := v.SluCommitList[i].MarshalXDR(e); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// UnmarshalXDR implements xdr.Unmarshaler.
+func (v *PnfsScsiLayoutupdate4) UnmarshalXDR(d *xdr.Decoder) error {
+	{
+		n, err := d.ArrayLen(xdr.Unbounded)
+		if err != nil {
+			return fmt.Errorf("slu_commit_list: %w", err)
+		}
+		v.SluCommitList = make([]PnfsScsiRange4, n)
+		for i := range v.SluCommitList {
+			if err := v.SluCommitList[i].UnmarshalXDR(d); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}

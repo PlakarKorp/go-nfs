@@ -547,7 +547,9 @@ struct stateid4 {
 enum layouttype4 {
         LAYOUT4_NFSV4_1_FILES   = 0x1,
         LAYOUT4_OSD2_OBJECTS    = 0x2,
-        LAYOUT4_BLOCK_VOLUME    = 0x3
+        LAYOUT4_BLOCK_VOLUME    = 0x3,
+        LAYOUT4_FLEX_FILES      = 0x4, /* RFC 8435 */
+        LAYOUT4_SCSI            = 0x5  /* RFC 8154 */
 };
 
 struct layout_content4 {

@@ -154,6 +154,10 @@ func (c *compound) dispatch(a *NfsArgop4) NfsResop4 {
 		r.Opgetdeviceinfo = c.getDeviceInfo(a.Opgetdeviceinfo)
 	case OP_GETDEVICELIST:
 		r.Opgetdevicelist = c.getDeviceList(a.Opgetdevicelist)
+	case OP_LAYOUTERROR:
+		r.Oplayouterror = c.layoutError(a.Oplayouterror)
+	case OP_LAYOUTSTATS:
+		r.Oplayoutstats = c.layoutStats(a.Oplayoutstats)
 
 	case OP_ALLOCATE:
 		r.Opallocate = &ALLOCATE4res{ArStatus: c.allocate(&a.Opallocate.AaStateid, a.Opallocate.AaOffset, a.Opallocate.AaLength, false)}
@@ -181,8 +185,8 @@ func (c *compound) dispatch(a *NfsArgop4) NfsResop4 {
 	case OP_REMOVEXATTR:
 		r.Opremovexattr = c.removexattr(a.Opremovexattr)
 	default:
-		// WANT_DELEGATION, COPY_NOTIFY, WRITE_SAME and layout statistics
-		// are optional and unsupported.
+		// WANT_DELEGATION, COPY_NOTIFY and WRITE_SAME are optional and
+		// unsupported.
 		return errResop(op, NFS4ERR_NOTSUPP)
 	}
 	return r

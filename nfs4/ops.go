@@ -389,6 +389,11 @@ func (c *compound) write(a *WRITE4args) *WRITE4res {
 		// Nothing is written: the times stay.
 		return &WRITE4res{Status: NFS4_OK, Resok4: &WRITE4resok{Committed: FILE_SYNC4, Writeverf: f.fs.WriteVerifier()}}
 	}
+	done, st := c.blockWrite(f)
+	if st != NFS4_OK {
+		return &WRITE4res{Status: st}
+	}
+	defer done()
 	n, how, err := f.fs.Write(f.ctx, f.h, a.Data, uint64(a.Offset), vfs.Stability(a.Stable))
 	if err != nil {
 		return &WRITE4res{Status: statusOf(err)}

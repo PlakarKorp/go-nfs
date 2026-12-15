@@ -65,6 +65,10 @@ type Server struct {
 	// 13.9.1: clients that ask to use it as one read and write with the
 	// stateids of a metadata server, which are not checked.
 	DataServer bool
+	// LayoutErrors, if set, is told of the errors clients met on the
+	// data servers of the layout of file fh, which they report with
+	// LAYOUTERROR and LAYOUTRETURN (RFC 8435 9.1 and 10).
+	LayoutErrors func(fh []byte, e FfIoerr4)
 
 	st *state
 }
