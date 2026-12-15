@@ -603,10 +603,6 @@ func (f *FS) SetAttr(_ context.Context, h vfs.Handle, s *vfs.SetAttr, guard *tim
 	return st.attr(), nil
 }
 
-func timespec(t time.Time) unix.Timespec {
-	return unix.Timespec{Sec: t.Unix(), Nsec: int64(t.Nanosecond())}
-}
-
 // setattr applies s, owner before mode since a chown drops setuid.
 func setattr(l *loc, s *vfs.SetAttr) error {
 	if s.Empty() {
@@ -658,7 +654,11 @@ func setattr(l *loc, s *vfs.SetAttr) error {
 		case t.now:
 			ts[i] = unix.Timespec{Nsec: utimeNow}
 		case t.at != nil:
-			ts[i] = timespec(*t.at)
+			v, err := unix.TimeToTimespec(*t.at)
+			if err != nil { // only where time_t is 32 bits
+				return wrap("utimes", l.name, err)
+			}
+			ts[i] = v
 		}
 	}
 	return wrap("utimes", l.name, sys.utimesNanoAt(l.dir, l.name, ts, unix.AT_SYMLINK_NOFOLLOW))
