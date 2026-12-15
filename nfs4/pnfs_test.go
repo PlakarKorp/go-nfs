@@ -354,7 +354,8 @@ func TestLayoutGet(t *testing.T) {
 	}{
 		{"open stateid again", []nfs4.NfsArgop4{putfh(f), layoutGet(rw, fsid)}, nfs4.NFS4_OK, 2},
 		{"layout stateid", []nfs4.NfsArgop4{putfh(f), layoutGet(read, nfs4.Stateid4{Seqid: 2, Other: sid.Other})}, nfs4.NFS4_OK, 3},
-		{"old layout stateid", []nfs4.NfsArgop4{putfh(f), layoutGet(read, sid)}, nfs4.NFS4ERR_OLD_STATEID, 0},
+		// RFC 8881 12.5.3: LAYOUTGETs go in parallel, with older seqids.
+		{"old layout stateid", []nfs4.NfsArgop4{putfh(f), layoutGet(read, sid)}, nfs4.NFS4_OK, 4},
 		{"layout of another file", []nfs4.NfsArgop4{putfh(g), layoutGet(read, nfs4.Stateid4{Other: sid.Other})}, nfs4.NFS4ERR_BAD_STATEID, 0},
 	}
 	for _, s := range steps {
@@ -530,7 +531,7 @@ func TestDevices(t *testing.T) {
 	}{
 		{"no file handle", []nfs4.NfsArgop4{deviceList(files, 0)}, nfs4.NFS4ERR_NOFILEHANDLE, 0},
 		{"pseudo file system", []nfs4.NfsArgop4{putroot(), deviceList(files, 0)}, nfs4.NFS4ERR_NOTSUPP, 0},
-		{"layout type", []nfs4.NfsArgop4{putfh(l.fhOf(me, "mem")), deviceList(nfs4.LAYOUT4_BLOCK_VOLUME, 0)}, nfs4.NFS4ERR_UNKNOWN_LAYOUTTYPE, 0},
+		{"layout type", []nfs4.NfsArgop4{putfh(l.fhOf(me, "mem")), deviceList(nfs4.LAYOUT4_OSD2_OBJECTS, 0)}, nfs4.NFS4ERR_UNKNOWN_LAYOUTTYPE, 0},
 		{"cookie", []nfs4.NfsArgop4{putfh(l.fhOf(me, "mem")), deviceList(files, 2)}, nfs4.NFS4ERR_BAD_COOKIE, 0},
 		{"first", []nfs4.NfsArgop4{putfh(l.fhOf(me, "mem")), deviceList(files, 0)}, nfs4.NFS4_OK, 1},
 		{"next", []nfs4.NfsArgop4{putfh(l.fhOf(me, "mem")), deviceList(files, 1)}, nfs4.NFS4_OK, 0},
@@ -587,7 +588,7 @@ func TestDevices(t *testing.T) {
 		want nfs4.Nfsstat4
 		addr nfs4.Netaddr4
 	}{
-		{"layout type", mem, nfs4.LAYOUT4_BLOCK_VOLUME, nfs4.NFS4ERR_UNKNOWN_LAYOUTTYPE, nfs4.Netaddr4{}},
+		{"layout type", mem, nfs4.LAYOUT4_OSD2_OBJECTS, nfs4.NFS4ERR_UNKNOWN_LAYOUTTYPE, nfs4.Netaddr4{}},
 		{"unknown", nfs4.Deviceid4{9}, files, nfs4.NFS4ERR_NOENT, nfs4.Netaddr4{}},
 		{"IPv6", l.device(h, "bad0"), files, nfs4.NFS4_OK, nfs4.Netaddr4{NaRNetid: "tcp6", NaRAddr: "::1.8.2"}},
 		{"host name", l.device(h, "bad1"), files, nfs4.NFS4_OK, nfs4.Netaddr4{}},
@@ -903,7 +904,9 @@ func TestLayoutUnusable(t *testing.T) {
 		gets int
 		io   bool
 	}{
-		{"unavailable", &fault{op: nfs4.OP_LAYOUTGET, st: nfs4.NFS4ERR_LAYOUTUNAVAILABLE, n: 1}, nil, 1, false},
+		// Unavailable for a file while it is open: the next open asks again.
+		{"unavailable", &fault{op: nfs4.OP_LAYOUTGET, st: nfs4.NFS4ERR_LAYOUTUNAVAILABLE, n: 1}, nil, 2, true},
+		{"unknown type", &fault{op: nfs4.OP_LAYOUTGET, st: nfs4.NFS4ERR_UNKNOWN_LAYOUTTYPE, n: 1}, nil, 1, false},
 		{"try later", &fault{op: nfs4.OP_LAYOUTGET, st: nfs4.NFS4ERR_LAYOUTTRYLATER, n: 2}, nil, 2, false},
 		{"device failing", &fault{op: nfs4.OP_GETDEVICEINFO, st: nfs4.NFS4ERR_SERVERFAULT, n: 1}, nil, 1, false},
 		{"another type", nil, onLayout(func(lo *nfs4.Layout4, _ *nfs4.Nfsv41FileLayout4) { lo.LoContent.LocType = nfs4.LAYOUT4_BLOCK_VOLUME }), 1, false},

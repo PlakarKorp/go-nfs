@@ -19,7 +19,9 @@
 //
 //	nfsserver [flags] /name=dir[,option...] ...
 //
-// dir is a directory, or "mem" for a file system in memory. Options:
+// dir is a directory, "mem" for a file system in memory, or dev:path for
+// one whose files are on a block device or image file (vfs/blockfs),
+// which pNFS block layouts let clients read and write. Options:
 //
 //	ro                    read-only
 //	squash=root|all|none  identity squashing, root by default
@@ -31,17 +33,29 @@
 //	refer=host[:port]:/path+...  an NFSv4 referral to other servers
 //	ds=host:port+...      pNFS data servers striping the export's files
 //	stripe=N              bytes per data server in turn, 1 MiB by default
+//	layout=files+flexfiles  the layout types offered, files by default
+//	layout=block|scsi     pNFS block volume (RFC 5663) or SCSI (RFC 8154)
+//	                      layouts of a dev: export
+//	wwn=hex               the NAA name of a SCSI dev:, from its VPD page
+//	                      0x83 by default
+//	mirrors=N             copies of each file in flexfiles layouts, the
+//	                      data servers split among them, 1 by default
+//	dsvers=3|4.1|4.2      the NFS version of flexfiles data servers, 3
+//	                      by default
 //
 // -tlscert and -tlskey enable RPC-with-TLS (RFC 9289); -tlsclientca
 // verifies the client certificates xprtsec=mtls requires. -ds serves
-// as a pNFS data server, which must export the same file systems in the
-// same order as its metadata server.
+// as a data server of the files layout. Any NFS server can be one of
+// the flexfiles layout, with squash=none: clients write as the owner of
+// each file and read as another user of its group. Either kind must export the same file systems in the same
+// order as its metadata server.
 package main
 
 import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
@@ -57,6 +71,8 @@ import (
 
 	"github.com/PlakarKorp/go-nfs/export"
 	"github.com/PlakarKorp/go-nfs/server"
+	"github.com/PlakarKorp/go-nfs/vfs"
+	"github.com/PlakarKorp/go-nfs/vfs/blockfs"
 	"github.com/PlakarKorp/go-nfs/vfs/memfs"
 	"github.com/PlakarKorp/go-nfs/vfs/osfs"
 )
@@ -96,13 +112,17 @@ func run(ctx context.Context, args []string, stderr io.Writer, ready func(*serve
 	for _, spec := range fl.Args() {
 		e, err := parseExport(spec)
 		if err == nil {
-			err = cfg.Exports.Add(e)
+			if err = cfg.Exports.Add(e); err != nil {
+				closeFS(e)
+			}
 		}
 		if err != nil {
 			fmt.Fprintf(stderr, "nfsserver: %s: %v\n", spec, err)
+			closeExports(cfg.Exports)
 			return 2
 		}
 	}
+	defer closeExports(cfg.Exports)
 	if *ktPath != "" {
 		kt, err := keytab.Load(*ktPath)
 		if err != nil {
@@ -126,6 +146,20 @@ func run(ctx context.Context, args []string, stderr io.Writer, ready func(*serve
 	}
 	<-ctx.Done()
 	return exit(stderr, srv.Close())
+}
+
+// closeFS closes the file system of e if it holds a device.
+func closeFS(e *export.Export) {
+	if c, ok := e.FS.(io.Closer); ok {
+		_ = c.Close() // releasing the device's reservation is best effort
+	}
+}
+
+// closeExports closes the file systems of tab.
+func closeExports(tab *export.Table) {
+	for _, e := range tab.All() {
+		closeFS(e)
+	}
 }
 
 // exit reports err, if any, and returns the exit status.
@@ -169,6 +203,11 @@ var flavors = map[string]export.Flavor{
 	"krb5": export.FlavorKrb5, "krb5i": export.FlavorKrb5i, "krb5p": export.FlavorKrb5p,
 }
 
+var layouts = map[string]export.Layout{"files": export.LayoutFiles, "flexfiles": export.LayoutFlexFiles,
+	"block": export.LayoutBlock, "scsi": export.LayoutSCSI}
+
+var dsVersions = map[string]export.Version{"3": {Major: 3}, "4.1": {Major: 4, Minor: 1}, "4.2": {Major: 4, Minor: 2}}
+
 func parseExport(spec string) (*export.Export, error) {
 	path, rest, ok := strings.Cut(spec, "=")
 	if !ok || !strings.HasPrefix(path, "/") {
@@ -176,15 +215,19 @@ func parseExport(spec string) (*export.Export, error) {
 	}
 	opts := strings.Split(rest, ",")
 	e := &export.Export{Path: path}
-	if opts[0] == "mem" {
+	dev, isDev := strings.CutPrefix(opts[0], "dev:")
+	switch {
+	case isDev: // opened once the options are read
+	case opts[0] == "mem":
 		e.FS = memfs.New(uint32(os.Getuid()), uint32(os.Getgid()))
-	} else {
+	default:
 		fs, err := osfs.New(opts[0], nil)
 		if err != nil {
 			return nil, err
 		}
 		e.FS = fs
 	}
+	var scsi *vfs.SCSIName
 	for _, o := range opts[1:] {
 		k, v, _ := strings.Cut(o, "=")
 		switch k {
@@ -250,9 +293,42 @@ func parseExport(spec string) (*export.Export, error) {
 				return nil, fmt.Errorf("stripe %q: %w", v, err)
 			}
 			e.StripeUnit = uint32(n)
+		case "layout":
+			for _, l := range strings.Split(v, "+") {
+				t, ok := layouts[l]
+				if !ok {
+					return nil, fmt.Errorf("layout %q", l)
+				}
+				e.Layouts = append(e.Layouts, t)
+			}
+		case "mirrors":
+			n, err := strconv.ParseUint(v, 10, 32)
+			if err != nil {
+				return nil, fmt.Errorf("mirrors %q: %w", v, err)
+			}
+			e.Mirrors = uint32(n)
+		case "dsvers":
+			vers, ok := dsVersions[v]
+			if !ok {
+				return nil, fmt.Errorf("dsvers %q", v)
+			}
+			e.DataServerVersion = vers
+		case "wwn":
+			id, err := hex.DecodeString(strings.TrimPrefix(v, "0x"))
+			if err != nil || len(id) != 8 && len(id) != 16 {
+				return nil, fmt.Errorf("wwn %q: want 16 or 32 hex digits", v)
+			}
+			scsi = &vfs.SCSIName{CodeSet: 1, DesignatorType: 3, Designator: id}
 		default:
 			return nil, fmt.Errorf("unknown option %q", o)
 		}
+	}
+	if isDev {
+		fs, err := blockfs.Open(dev, blockfs.Options{SCSI: scsi, UID: uint32(os.Getuid()), GID: uint32(os.Getgid())})
+		if err != nil {
+			return nil, err
+		}
+		e.FS = fs
 	}
 	return e, nil
 }

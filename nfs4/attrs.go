@@ -341,7 +341,7 @@ func (c *compound) attrsOf(f *fh, a *vfs.Attr, want Bitmap4, readdir bool) (Fatt
 		case FATTR4_FS_LAYOUT_TYPES:
 			Set(out, n, layoutTypes(f.exp))
 		case FATTR4_LAYOUT_BLKSIZE:
-			Set(out, n, Fattr4LayoutBlksize(stripeUnit(f.exp)))
+			Set(out, n, Fattr4LayoutBlksize(layoutBlksize(c.ctx, f.exp)))
 		}
 	}
 	v, err := out.Encode()

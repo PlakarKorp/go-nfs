@@ -21,9 +21,8 @@
 #	docker cp e2e/lab/pynfs.sh gonfs-pynfs:/
 #	docker exec gonfs-pynfs sh /pynfs.sh gonfs-gosrv:/mem
 #
-# Expected failures on go-nfs: 4.0 LOCK24 (RFC 7530 16.10.5 wants
-# BAD_SEQID, as knfsd answers) and 4.1 EID4 (pynfs predates RFC 8881's
-# EXCHGID4_FLAG_SUPP_FENCE_OPS).
+# Expected failure on go-nfs: 4.0 LOCK24 (RFC 7530 16.10.5 wants
+# BAD_SEQID, as knfsd answers).
 set -eu
 target=$1
 if [ ! -d /pynfs ]; then

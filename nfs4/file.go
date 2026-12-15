@@ -26,6 +26,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 )
@@ -39,8 +40,10 @@ type File struct {
 	ctx  context.Context
 	flag int
 	dir  bool
-	// nostate is set for non-regular files, which have no open.
-	nostate bool
+	// nostate is set for non-regular files, which have no open;
+	// nolayouts once the server has no layout for the file.
+	nostate   bool
+	nolayouts atomic.Bool
 
 	mu     sync.Mutex
 	closed bool
@@ -320,7 +323,7 @@ func (file *File) ReadAt(p []byte, off int64) (int, error) {
 		return 0, pathErr("read", file.name, syscall.EISDIR)
 	}
 	chunk := file.ioSize(file.fs.Client.opts.ReadSize)
-	l := file.fs.Client.layoutFor(file, LAYOUTIOMODE4_READ)
+	l := file.fs.Client.layoutFor(file, LAYOUTIOMODE4_READ, off, len(p))
 	if l != nil {
 		defer l.io.Done()
 	}
@@ -368,14 +371,12 @@ func (file *File) readFull(l *layout, buf []byte, off int64) (int, bool, error) 
 	for n < len(buf) {
 		var ok *READ4resok
 		err := file.withState(func(sid Stateid4) error {
-			read := func(count int) NfsArgop4 {
-				return NfsArgop4{Argop: OP_READ, Opread: &READ4args{Stateid: sid, Offset: Offset4(off + int64(n)), Count: Count4(count)}}
-			}
-			if r, _, done := file.dsIO(l, off+int64(n), len(buf)-n, read); done {
-				ok = r.Opread.Resok4
+			if data, eof, done := file.dsRead(l, sid, off+int64(n), len(buf)-n, false); done {
+				ok = &READ4resok{Eof: eof, Data: data}
 				return nil
 			}
-			res, err := file.fs.Client.Compound(file.ctx, []NfsArgop4{opPutfh(file.h), read(len(buf) - n)})
+			res, err := file.fs.Client.Compound(file.ctx, []NfsArgop4{opPutfh(file.h),
+				{Argop: OP_READ, Opread: &READ4args{Stateid: sid, Offset: Offset4(off + int64(n)), Count: Count4(len(buf) - n)}}})
 			if err == nil {
 				ok = res.Resarray[1].Opread.Resok4
 			}
@@ -416,7 +417,7 @@ func (file *File) WriteAt(p []byte, off int64) (int, error) {
 		return 0, pathErr("write", file.name, syscall.EBADF)
 	}
 	chunk := file.ioSize(file.fs.Client.opts.WriteSize)
-	l := file.fs.Client.layoutFor(file, LAYOUTIOMODE4_RW)
+	l := file.fs.Client.layoutFor(file, LAYOUTIOMODE4_RW, off, len(p))
 	if l != nil {
 		defer l.io.Done()
 	}
@@ -465,17 +466,12 @@ func (file *File) writeFull(l *layout, buf []byte, off int64, stable StableHow4)
 	for len(buf) > 0 {
 		var ok *WRITE4resok
 		err := file.withState(func(sid Stateid4) error {
-			write := func(how StableHow4, data []byte) NfsArgop4 {
-				return NfsArgop4{Argop: OP_WRITE, Opwrite: &WRITE4args{Stateid: sid, Offset: Offset4(off), Stable: how, Data: data}}
-			}
-			if r, n, done := file.dsIO(l, off, len(buf), func(n int) NfsArgop4 { return write(FILE_SYNC4, buf[:n]) }); done {
-				ok = r.Opwrite.Resok4
-				if ok.Count > 0 {
-					l.wrote(uint64(off) + uint64(min(int(ok.Count), n)))
-				}
+			if n, done := file.dsWrite(l, sid, off, buf, false); done {
+				ok = &WRITE4resok{Count: Count4(n), Committed: FILE_SYNC4}
 				return nil
 			}
-			res, err := file.fs.Client.Compound(file.ctx, []NfsArgop4{opPutfh(file.h), write(stable, buf)})
+			res, err := file.fs.Client.Compound(file.ctx, []NfsArgop4{opPutfh(file.h),
+				{Argop: OP_WRITE, Opwrite: &WRITE4args{Stateid: sid, Offset: Offset4(off), Stable: stable, Data: buf}}})
 			if err == nil {
 				ok = res.Resarray[1].Opwrite.Resok4
 			}

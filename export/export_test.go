@@ -89,6 +89,49 @@ func TestAdd(t *testing.T) {
 	}
 }
 
+// TestLayouts: the pNFS settings Add accepts, and their defaults.
+func TestLayouts(t *testing.T) {
+	files, flex := export.LayoutFiles, export.LayoutFlexFiles
+	two := []string{"a:1", "b:1"}
+	for _, tc := range []struct {
+		name string
+		in   export.Export
+		// want are the settings once added, nil if refused.
+		want *export.Export
+	}{
+		{"none", export.Export{}, &export.Export{}},
+		{"files by default", export.Export{DataServers: two},
+			&export.Export{DataServers: two, Layouts: []export.Layout{files}, Mirrors: 1, DataServerVersion: export.Version{Major: 3}}},
+		{"both, mirrored over 4.2", export.Export{DataServers: two, Layouts: []export.Layout{flex, files}, Mirrors: 2, DataServerVersion: export.Version{Major: 4, Minor: 2}},
+			&export.Export{DataServers: two, Layouts: []export.Layout{flex, files}, Mirrors: 2, DataServerVersion: export.Version{Major: 4, Minor: 2}}},
+		{"4.1", export.Export{DataServers: two, Layouts: []export.Layout{flex}, DataServerVersion: export.Version{Major: 4, Minor: 1}},
+			&export.Export{DataServers: two, Layouts: []export.Layout{flex}, Mirrors: 1, DataServerVersion: export.Version{Major: 4, Minor: 1}}},
+		{"unknown layout", export.Export{DataServers: two, Layouts: []export.Layout{2}}, nil},
+		{"layouts without data servers", export.Export{Layouts: []export.Layout{flex}}, nil},
+		{"4.0", export.Export{DataServers: two, DataServerVersion: export.Version{Major: 4}}, nil},
+		{"version 2", export.Export{DataServers: two, DataServerVersion: export.Version{Major: 2}}, nil},
+		{"more mirrors than servers", export.Export{DataServers: two, Mirrors: 3}, nil},
+		{"uneven mirrors", export.Export{DataServers: []string{"a:1", "b:1", "c:1"}, Mirrors: 2}, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e := tc.in
+			e.Path, e.FS = "/x", memfs.New(0, 0)
+			err := (&export.Table{}).Add(&e)
+			if (err == nil) != (tc.want != nil) {
+				t.Fatalf("Add: %v", err)
+			}
+			if tc.want != nil && (!slices.Equal(e.Layouts, tc.want.Layouts) || e.Mirrors != tc.want.Mirrors || e.DataServerVersion != tc.want.DataServerVersion) {
+				t.Fatalf("got %v %d %v, want %v %d %v", e.Layouts, e.Mirrors, e.DataServerVersion, tc.want.Layouts, tc.want.Mirrors, tc.want.DataServerVersion)
+			}
+		})
+	}
+	for v, want := range map[export.Version]string{{Major: 3}: "3", {Major: 4, Minor: 2}: "4.2"} {
+		if got := v.String(); got != want {
+			t.Errorf("%#v: %q, want %q", v, got, want)
+		}
+	}
+}
+
 func TestAnonSet(t *testing.T) {
 	for _, tc := range []struct {
 		name string

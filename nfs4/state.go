@@ -24,6 +24,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/PlakarKorp/go-nfs/export"
 	"github.com/PlakarKorp/go-nfs/rpc"
 )
 
@@ -54,6 +55,16 @@ type state struct {
 	// no grant is given on them before the change is made, or for a
 	// lease, lest its holder take it back before the change is retried.
 	wanted map[string]time.Time
+	// failing are the data server errors clients reported, by file and
+	// data server, within a lease.
+	failing map[failKey]failure
+	// layoutWants are the files whose block layouts were recalled for
+	// another client's, by file (blocklayout.go).
+	layoutWants map[string]layoutWant
+	// fencing counts the preemptions under way by export, fences owns
+	// them (blocklayout.go).
+	fencing map[*export.Export]int
+	fences  sync.WaitGroup
 }
 
 func newState(srv *Server) *state {
@@ -75,6 +86,7 @@ func newState(srv *Server) *state {
 		revoked:  map[[NFS4_OTHER_SIZE]byte]*grant{},
 		changing: map[string]int{},
 		wanted:   map[string]time.Time{},
+		failing:  map[failKey]failure{},
 	}
 }
 

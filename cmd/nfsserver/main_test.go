@@ -46,7 +46,7 @@ import (
 
 func TestParseExport(t *testing.T) {
 	dir := t.TempDir()
-	e, err := parseExport("/d=" + dir + ",ro,secure,squash=all,anon=7:8,sec=sys:krb5:krb5i:krb5p:none,clients=10.0.0.0/8+192.168.1.2,xprtsec=none:tls:mtls,refer=a:/x+b:2050:/y,ds=h1:2050+h2:2050,stripe=65536")
+	e, err := parseExport("/d=" + dir + ",ro,secure,squash=all,anon=7:8,sec=sys:krb5:krb5i:krb5p:none,clients=10.0.0.0/8+192.168.1.2,xprtsec=none:tls:mtls,refer=a:/x+b:2050:/y,ds=h1:2050+h2:2050,stripe=65536,layout=flexfiles+files,mirrors=2,dsvers=4.2")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +55,8 @@ func TestParseExport(t *testing.T) {
 		Clients:     []netip.Prefix{netip.MustParsePrefix("10.0.0.0/8"), netip.MustParsePrefix("192.168.1.2/32")},
 		Xprtsec:     []export.Xprtsec{export.XprtsecNone, export.XprtsecTLS, export.XprtsecMTLS},
 		Refer:       []export.Location{{Server: "a", Path: "/x"}, {Server: "b:2050", Path: "/y"}},
-		DataServers: []string{"h1:2050", "h2:2050"}, StripeUnit: 65536}
+		DataServers: []string{"h1:2050", "h2:2050"}, StripeUnit: 65536,
+		Layouts: []export.Layout{export.LayoutFlexFiles, export.LayoutFiles}, Mirrors: 2, DataServerVersion: export.Version{Major: 4, Minor: 2}}
 	e.FS = nil
 	if !reflect.DeepEqual(*e, want) {
 		t.Fatalf("got %+v\nwant %+v", *e, want)
@@ -67,6 +68,7 @@ func TestParseExport(t *testing.T) {
 		"mem", "m=mem", "/m", "/d=" + filepath.Join(dir, "missing"),
 		"/m=mem,squash=some", "/m=mem,anon=x:1", "/m=mem,anon=1", "/m=mem,sec=krb6",
 		"/m=mem,clients=nope", "/m=mem,what", "/m=mem,xprtsec=ssl", "/m=mem,refer=a", "/m=mem,refer=:/x", "/m=mem,refer=a:x", "/m=mem,stripe=x",
+		"/m=mem,layout=osd", "/m=mem,mirrors=x", "/m=mem,dsvers=4.0",
 	} {
 		if _, err := parseExport(bad); err == nil {
 			t.Errorf("%q accepted", bad)

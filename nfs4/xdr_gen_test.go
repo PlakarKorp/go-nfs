@@ -3722,4 +3722,254 @@ func TestXDRCodecs(t *testing.T) {
 	t.Run("fattr4_xattr_support", func(t *testing.T) {
 		xdrtest.RoundTrip(t, xdrtest.Ptr(Fattr4XattrSupport(true)), func() *Fattr4XattrSupport { return new(Fattr4XattrSupport) })
 	})
+	t.Run("ff_device_versions4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(FfDeviceVersions4{FfdvVersion: Uint32T(uint32(1)), FfdvMinorversion: Uint32T(uint32(1)), FfdvRsize: Uint32T(uint32(1)), FfdvWsize: Uint32T(uint32(1)), FfdvTightlyCoupled: true}), func() *FfDeviceVersions4 { return new(FfDeviceVersions4) })
+	})
+	t.Run("ff_device_addr4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(FfDeviceAddr4{FfdaNetaddrs: MultipathList4([]Netaddr4{Netaddr4{NaRNetid: "x", NaRAddr: "x"}}), FfdaVersions: []FfDeviceVersions4{FfDeviceVersions4{FfdvVersion: Uint32T(uint32(1)), FfdvMinorversion: Uint32T(uint32(1)), FfdvRsize: Uint32T(uint32(1)), FfdvWsize: Uint32T(uint32(1)), FfdvTightlyCoupled: true}}}), func() *FfDeviceAddr4 { return new(FfDeviceAddr4) })
+	})
+	t.Run("ff_device_addr4/sparse", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(FfDeviceAddr4{FfdaNetaddrs: MultipathList4(nil), FfdaVersions: nil}), func() *FfDeviceAddr4 { return new(FfDeviceAddr4) })
+	})
+	t.Run("ff_flags4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(FfFlags4(Uint32T(uint32(1)))), func() *FfFlags4 { return new(FfFlags4) })
+	})
+	t.Run("ff_data_server4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(FfDataServer4{FfdsDeviceid: Deviceid4([NFS4_DEVICEID4_SIZE]byte{1}), FfdsEfficiency: Uint32T(uint32(1)), FfdsStateid: Stateid4{Seqid: Uint32T(uint32(1)), Other: [NFS4_OTHER_SIZE]byte{1}}, FfdsFhVers: []NfsFh4{NfsFh4([]byte{1})}, FfdsUser: Fattr4Owner(Utf8strMixed(Utf8string([]byte{1}))), FfdsGroup: Fattr4OwnerGroup(Utf8strMixed(Utf8string([]byte{1})))}), func() *FfDataServer4 { return new(FfDataServer4) })
+	})
+	t.Run("ff_data_server4/sparse", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(FfDataServer4{FfdsDeviceid: Deviceid4([NFS4_DEVICEID4_SIZE]byte{1}), FfdsEfficiency: Uint32T(uint32(1)), FfdsStateid: Stateid4{Seqid: Uint32T(uint32(1)), Other: [NFS4_OTHER_SIZE]byte{1}}, FfdsFhVers: nil, FfdsUser: Fattr4Owner(Utf8strMixed(Utf8string([]byte{1}))), FfdsGroup: Fattr4OwnerGroup(Utf8strMixed(Utf8string([]byte{1})))}), func() *FfDataServer4 { return new(FfDataServer4) })
+	})
+	t.Run("ff_mirror4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(FfMirror4{FfmDataServers: []FfDataServer4{FfDataServer4{FfdsDeviceid: Deviceid4([NFS4_DEVICEID4_SIZE]byte{1}), FfdsEfficiency: Uint32T(uint32(1)), FfdsStateid: Stateid4{Seqid: Uint32T(uint32(1)), Other: [NFS4_OTHER_SIZE]byte{1}}, FfdsFhVers: []NfsFh4{NfsFh4([]byte{1})}, FfdsUser: Fattr4Owner(Utf8strMixed(Utf8string([]byte{1}))), FfdsGroup: Fattr4OwnerGroup(Utf8strMixed(Utf8string([]byte{1})))}}}), func() *FfMirror4 { return new(FfMirror4) })
+	})
+	t.Run("ff_mirror4/sparse", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(FfMirror4{FfmDataServers: nil}), func() *FfMirror4 { return new(FfMirror4) })
+	})
+	t.Run("ff_layout4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(FfLayout4{FflStripeUnit: Length4(Uint64T(uint64(1))), FflMirrors: []FfMirror4{FfMirror4{FfmDataServers: []FfDataServer4{FfDataServer4{FfdsDeviceid: Deviceid4([NFS4_DEVICEID4_SIZE]byte{1}), FfdsEfficiency: Uint32T(uint32(1)), FfdsStateid: Stateid4{Seqid: Uint32T(uint32(1)), Other: [NFS4_OTHER_SIZE]byte{1}}, FfdsFhVers: []NfsFh4{NfsFh4([]byte{1})}, FfdsUser: Fattr4Owner(Utf8strMixed(Utf8string([]byte{1}))), FfdsGroup: Fattr4OwnerGroup(Utf8strMixed(Utf8string([]byte{1})))}}}}, FflFlags: FfFlags4(Uint32T(uint32(1))), FflStatsCollectHint: Uint32T(uint32(1))}), func() *FfLayout4 { return new(FfLayout4) })
+	})
+	t.Run("ff_layout4/sparse", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(FfLayout4{FflStripeUnit: Length4(Uint64T(uint64(1))), FflMirrors: nil, FflFlags: FfFlags4(Uint32T(uint32(1))), FflStatsCollectHint: Uint32T(uint32(1))}), func() *FfLayout4 { return new(FfLayout4) })
+	})
+	t.Run("ff_ioerr4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(FfIoerr4{FfieOffset: Offset4(Uint64T(uint64(1))), FfieLength: Length4(Uint64T(uint64(1))), FfieStateid: Stateid4{Seqid: Uint32T(uint32(1)), Other: [NFS4_OTHER_SIZE]byte{1}}, FfieErrors: []DeviceError4{DeviceError4{DeDeviceid: Deviceid4([NFS4_DEVICEID4_SIZE]byte{1}), DeStatus: NFS4_OK, DeOpnum: OP_ACCESS}}}), func() *FfIoerr4 { return new(FfIoerr4) })
+	})
+	t.Run("ff_ioerr4/sparse", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(FfIoerr4{FfieOffset: Offset4(Uint64T(uint64(1))), FfieLength: Length4(Uint64T(uint64(1))), FfieStateid: Stateid4{Seqid: Uint32T(uint32(1)), Other: [NFS4_OTHER_SIZE]byte{1}}, FfieErrors: nil}), func() *FfIoerr4 { return new(FfIoerr4) })
+	})
+	t.Run("ff_io_latency4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(FfIoLatency4{FfilOpsRequested: Uint64T(uint64(1)), FfilBytesRequested: Uint64T(uint64(1)), FfilOpsCompleted: Uint64T(uint64(1)), FfilBytesCompleted: Uint64T(uint64(1)), FfilBytesNotDelivered: Uint64T(uint64(1)), FfilTotalBusyTime: Nfstime4{Seconds: Int64T(int64(1)), Nseconds: Uint32T(uint32(1))}, FfilAggregateCompletionTime: Nfstime4{Seconds: Int64T(int64(1)), Nseconds: Uint32T(uint32(1))}}), func() *FfIoLatency4 { return new(FfIoLatency4) })
+	})
+	t.Run("ff_layoutupdate4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(FfLayoutupdate4{FflAddr: Netaddr4{NaRNetid: "x", NaRAddr: "x"}, FflFhandle: NfsFh4([]byte{1}), FflRead: FfIoLatency4{FfilOpsRequested: Uint64T(uint64(1)), FfilBytesRequested: Uint64T(uint64(1)), FfilOpsCompleted: Uint64T(uint64(1)), FfilBytesCompleted: Uint64T(uint64(1)), FfilBytesNotDelivered: Uint64T(uint64(1)), FfilTotalBusyTime: Nfstime4{Seconds: Int64T(int64(1)), Nseconds: Uint32T(uint32(1))}, FfilAggregateCompletionTime: Nfstime4{Seconds: Int64T(int64(1)), Nseconds: Uint32T(uint32(1))}}, FflWrite: FfIoLatency4{FfilOpsRequested: Uint64T(uint64(1)), FfilBytesRequested: Uint64T(uint64(1)), FfilOpsCompleted: Uint64T(uint64(1)), FfilBytesCompleted: Uint64T(uint64(1)), FfilBytesNotDelivered: Uint64T(uint64(1)), FfilTotalBusyTime: Nfstime4{Seconds: Int64T(int64(1)), Nseconds: Uint32T(uint32(1))}, FfilAggregateCompletionTime: Nfstime4{Seconds: Int64T(int64(1)), Nseconds: Uint32T(uint32(1))}}, FflDuration: Nfstime4{Seconds: Int64T(int64(1)), Nseconds: Uint32T(uint32(1))}, FflLocal: true}), func() *FfLayoutupdate4 { return new(FfLayoutupdate4) })
+	})
+	t.Run("ff_iostats4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(FfIostats4{FfisOffset: Offset4(Uint64T(uint64(1))), FfisLength: Length4(Uint64T(uint64(1))), FfisStateid: Stateid4{Seqid: Uint32T(uint32(1)), Other: [NFS4_OTHER_SIZE]byte{1}}, FfisRead: IoInfo4{IiCount: Uint64T(uint64(1)), IiBytes: Uint64T(uint64(1))}, FfisWrite: IoInfo4{IiCount: Uint64T(uint64(1)), IiBytes: Uint64T(uint64(1))}, FfisDeviceid: Deviceid4([NFS4_DEVICEID4_SIZE]byte{1}), FfisLayoutupdate: FfLayoutupdate4{FflAddr: Netaddr4{NaRNetid: "x", NaRAddr: "x"}, FflFhandle: NfsFh4([]byte{1}), FflRead: FfIoLatency4{FfilOpsRequested: Uint64T(uint64(1)), FfilBytesRequested: Uint64T(uint64(1)), FfilOpsCompleted: Uint64T(uint64(1)), FfilBytesCompleted: Uint64T(uint64(1)), FfilBytesNotDelivered: Uint64T(uint64(1)), FfilTotalBusyTime: Nfstime4{Seconds: Int64T(int64(1)), Nseconds: Uint32T(uint32(1))}, FfilAggregateCompletionTime: Nfstime4{Seconds: Int64T(int64(1)), Nseconds: Uint32T(uint32(1))}}, FflWrite: FfIoLatency4{FfilOpsRequested: Uint64T(uint64(1)), FfilBytesRequested: Uint64T(uint64(1)), FfilOpsCompleted: Uint64T(uint64(1)), FfilBytesCompleted: Uint64T(uint64(1)), FfilBytesNotDelivered: Uint64T(uint64(1)), FfilTotalBusyTime: Nfstime4{Seconds: Int64T(int64(1)), Nseconds: Uint32T(uint32(1))}, FfilAggregateCompletionTime: Nfstime4{Seconds: Int64T(int64(1)), Nseconds: Uint32T(uint32(1))}}, FflDuration: Nfstime4{Seconds: Int64T(int64(1)), Nseconds: Uint32T(uint32(1))}, FflLocal: true}}), func() *FfIostats4 { return new(FfIostats4) })
+	})
+	t.Run("ff_layoutreturn4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(FfLayoutreturn4{FflrIoerrReport: []FfIoerr4{FfIoerr4{FfieOffset: Offset4(Uint64T(uint64(1))), FfieLength: Length4(Uint64T(uint64(1))), FfieStateid: Stateid4{Seqid: Uint32T(uint32(1)), Other: [NFS4_OTHER_SIZE]byte{1}}, FfieErrors: []DeviceError4{DeviceError4{DeDeviceid: Deviceid4([NFS4_DEVICEID4_SIZE]byte{1}), DeStatus: NFS4_OK, DeOpnum: OP_ACCESS}}}}, FflrIostatsReport: []FfIostats4{FfIostats4{FfisOffset: Offset4(Uint64T(uint64(1))), FfisLength: Length4(Uint64T(uint64(1))), FfisStateid: Stateid4{Seqid: Uint32T(uint32(1)), Other: [NFS4_OTHER_SIZE]byte{1}}, FfisRead: IoInfo4{IiCount: Uint64T(uint64(1)), IiBytes: Uint64T(uint64(1))}, FfisWrite: IoInfo4{IiCount: Uint64T(uint64(1)), IiBytes: Uint64T(uint64(1))}, FfisDeviceid: Deviceid4([NFS4_DEVICEID4_SIZE]byte{1}), FfisLayoutupdate: FfLayoutupdate4{FflAddr: Netaddr4{NaRNetid: "x", NaRAddr: "x"}, FflFhandle: NfsFh4([]byte{1}), FflRead: FfIoLatency4{FfilOpsRequested: Uint64T(uint64(1)), FfilBytesRequested: Uint64T(uint64(1)), FfilOpsCompleted: Uint64T(uint64(1)), FfilBytesCompleted: Uint64T(uint64(1)), FfilBytesNotDelivered: Uint64T(uint64(1)), FfilTotalBusyTime: Nfstime4{Seconds: Int64T(int64(1)), Nseconds: Uint32T(uint32(1))}, FfilAggregateCompletionTime: Nfstime4{Seconds: Int64T(int64(1)), Nseconds: Uint32T(uint32(1))}}, FflWrite: FfIoLatency4{FfilOpsRequested: Uint64T(uint64(1)), FfilBytesRequested: Uint64T(uint64(1)), FfilOpsCompleted: Uint64T(uint64(1)), FfilBytesCompleted: Uint64T(uint64(1)), FfilBytesNotDelivered: Uint64T(uint64(1)), FfilTotalBusyTime: Nfstime4{Seconds: Int64T(int64(1)), Nseconds: Uint32T(uint32(1))}, FfilAggregateCompletionTime: Nfstime4{Seconds: Int64T(int64(1)), Nseconds: Uint32T(uint32(1))}}, FflDuration: Nfstime4{Seconds: Int64T(int64(1)), Nseconds: Uint32T(uint32(1))}, FflLocal: true}}}}), func() *FfLayoutreturn4 { return new(FfLayoutreturn4) })
+	})
+	t.Run("ff_layoutreturn4/sparse", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(FfLayoutreturn4{FflrIoerrReport: nil, FflrIostatsReport: nil}), func() *FfLayoutreturn4 { return new(FfLayoutreturn4) })
+	})
+	t.Run("ff_mirrors_hint/0", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(FfMirrorsHint{FfmcValid: true, FfmcMirrors: Uint32T(uint32(1))}), func() *FfMirrorsHint { return new(FfMirrorsHint) })
+	})
+	t.Run("ff_mirrors_hint/0/sparse", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(FfMirrorsHint{FfmcValid: true, FfmcMirrors: Uint32T(uint32(1))}), func() *FfMirrorsHint { return new(FfMirrorsHint) })
+	})
+	t.Run("ff_mirrors_hint/1", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(FfMirrorsHint{FfmcValid: false}), func() *FfMirrorsHint { return new(FfMirrorsHint) })
+	})
+	t.Run("ff_layouthint4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(FfLayouthint4{FflhMirrorsHint: FfMirrorsHint{FfmcValid: true, FfmcMirrors: Uint32T(uint32(1))}}), func() *FfLayouthint4 { return new(FfLayouthint4) })
+	})
+	t.Run("ff_cb_recall_any_mask", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PNFS_FF_RCA4_TYPE_MASK_READ), func() *FfCbRecallAnyMask { return new(FfCbRecallAnyMask) })
+	})
+	_ = PNFS_FF_RCA4_TYPE_MASK_READ.String()
+	_ = FfCbRecallAnyMask(-0x7fffffff).String()
+	t.Run("pnfs_block_sig_component4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsBlockSigComponent4{BscSigOffset: Int64T(int64(1)), BscContents: []byte{1}}), func() *PnfsBlockSigComponent4 { return new(PnfsBlockSigComponent4) })
+	})
+	t.Run("pnfs_block_volume_type4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PNFS_BLOCK_VOLUME_SIMPLE), func() *PnfsBlockVolumeType4 { return new(PnfsBlockVolumeType4) })
+	})
+	_ = PNFS_BLOCK_VOLUME_SIMPLE.String()
+	_ = PnfsBlockVolumeType4(-0x7fffffff).String()
+	t.Run("pnfs_block_simple_volume_info4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsBlockSimpleVolumeInfo4{BsvDs: []PnfsBlockSigComponent4{PnfsBlockSigComponent4{BscSigOffset: Int64T(int64(1)), BscContents: []byte{1}}}}), func() *PnfsBlockSimpleVolumeInfo4 { return new(PnfsBlockSimpleVolumeInfo4) })
+	})
+	t.Run("pnfs_block_simple_volume_info4/sparse", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsBlockSimpleVolumeInfo4{BsvDs: nil}), func() *PnfsBlockSimpleVolumeInfo4 { return new(PnfsBlockSimpleVolumeInfo4) })
+	})
+	t.Run("pnfs_block_slice_volume_info4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsBlockSliceVolumeInfo4{BsvStart: Offset4(Uint64T(uint64(1))), BsvLength: Length4(Uint64T(uint64(1))), BsvVolume: Uint32T(uint32(1))}), func() *PnfsBlockSliceVolumeInfo4 { return new(PnfsBlockSliceVolumeInfo4) })
+	})
+	t.Run("pnfs_block_concat_volume_info4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsBlockConcatVolumeInfo4{BcvVolumes: []Uint32T{Uint32T(uint32(1))}}), func() *PnfsBlockConcatVolumeInfo4 { return new(PnfsBlockConcatVolumeInfo4) })
+	})
+	t.Run("pnfs_block_concat_volume_info4/sparse", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsBlockConcatVolumeInfo4{BcvVolumes: nil}), func() *PnfsBlockConcatVolumeInfo4 { return new(PnfsBlockConcatVolumeInfo4) })
+	})
+	t.Run("pnfs_block_stripe_volume_info4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsBlockStripeVolumeInfo4{BsvStripeUnit: Length4(Uint64T(uint64(1))), BsvVolumes: []Uint32T{Uint32T(uint32(1))}}), func() *PnfsBlockStripeVolumeInfo4 { return new(PnfsBlockStripeVolumeInfo4) })
+	})
+	t.Run("pnfs_block_stripe_volume_info4/sparse", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsBlockStripeVolumeInfo4{BsvStripeUnit: Length4(Uint64T(uint64(1))), BsvVolumes: nil}), func() *PnfsBlockStripeVolumeInfo4 { return new(PnfsBlockStripeVolumeInfo4) })
+	})
+	t.Run("pnfs_block_volume4/0", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsBlockVolume4{Type: PnfsBlockVolumeType4(PNFS_BLOCK_VOLUME_SIMPLE), BvSimpleInfo: xdrtest.Ptr(PnfsBlockSimpleVolumeInfo4{BsvDs: []PnfsBlockSigComponent4{PnfsBlockSigComponent4{BscSigOffset: Int64T(int64(1)), BscContents: []byte{1}}}})}), func() *PnfsBlockVolume4 { return new(PnfsBlockVolume4) })
+	})
+	t.Run("pnfs_block_volume4/0/sparse", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsBlockVolume4{Type: PnfsBlockVolumeType4(PNFS_BLOCK_VOLUME_SIMPLE), BvSimpleInfo: xdrtest.Ptr(PnfsBlockSimpleVolumeInfo4{BsvDs: nil})}), func() *PnfsBlockVolume4 { return new(PnfsBlockVolume4) })
+	})
+	xdrtest.Encode(&PnfsBlockVolume4{Type: PnfsBlockVolumeType4(PNFS_BLOCK_VOLUME_SIMPLE)})
+	t.Run("pnfs_block_volume4/1", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsBlockVolume4{Type: PnfsBlockVolumeType4(PNFS_BLOCK_VOLUME_SLICE), BvSliceInfo: xdrtest.Ptr(PnfsBlockSliceVolumeInfo4{BsvStart: Offset4(Uint64T(uint64(1))), BsvLength: Length4(Uint64T(uint64(1))), BsvVolume: Uint32T(uint32(1))})}), func() *PnfsBlockVolume4 { return new(PnfsBlockVolume4) })
+	})
+	t.Run("pnfs_block_volume4/1/sparse", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsBlockVolume4{Type: PnfsBlockVolumeType4(PNFS_BLOCK_VOLUME_SLICE), BvSliceInfo: xdrtest.Ptr(PnfsBlockSliceVolumeInfo4{BsvStart: Offset4(Uint64T(uint64(1))), BsvLength: Length4(Uint64T(uint64(1))), BsvVolume: Uint32T(uint32(1))})}), func() *PnfsBlockVolume4 { return new(PnfsBlockVolume4) })
+	})
+	xdrtest.Encode(&PnfsBlockVolume4{Type: PnfsBlockVolumeType4(PNFS_BLOCK_VOLUME_SLICE)})
+	t.Run("pnfs_block_volume4/2", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsBlockVolume4{Type: PnfsBlockVolumeType4(PNFS_BLOCK_VOLUME_CONCAT), BvConcatInfo: xdrtest.Ptr(PnfsBlockConcatVolumeInfo4{BcvVolumes: []Uint32T{Uint32T(uint32(1))}})}), func() *PnfsBlockVolume4 { return new(PnfsBlockVolume4) })
+	})
+	t.Run("pnfs_block_volume4/2/sparse", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsBlockVolume4{Type: PnfsBlockVolumeType4(PNFS_BLOCK_VOLUME_CONCAT), BvConcatInfo: xdrtest.Ptr(PnfsBlockConcatVolumeInfo4{BcvVolumes: nil})}), func() *PnfsBlockVolume4 { return new(PnfsBlockVolume4) })
+	})
+	xdrtest.Encode(&PnfsBlockVolume4{Type: PnfsBlockVolumeType4(PNFS_BLOCK_VOLUME_CONCAT)})
+	t.Run("pnfs_block_volume4/3", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsBlockVolume4{Type: PnfsBlockVolumeType4(PNFS_BLOCK_VOLUME_STRIPE), BvStripeInfo: xdrtest.Ptr(PnfsBlockStripeVolumeInfo4{BsvStripeUnit: Length4(Uint64T(uint64(1))), BsvVolumes: []Uint32T{Uint32T(uint32(1))}})}), func() *PnfsBlockVolume4 { return new(PnfsBlockVolume4) })
+	})
+	t.Run("pnfs_block_volume4/3/sparse", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsBlockVolume4{Type: PnfsBlockVolumeType4(PNFS_BLOCK_VOLUME_STRIPE), BvStripeInfo: xdrtest.Ptr(PnfsBlockStripeVolumeInfo4{BsvStripeUnit: Length4(Uint64T(uint64(1))), BsvVolumes: nil})}), func() *PnfsBlockVolume4 { return new(PnfsBlockVolume4) })
+	})
+	xdrtest.Encode(&PnfsBlockVolume4{Type: PnfsBlockVolumeType4(PNFS_BLOCK_VOLUME_STRIPE)})
+	t.Run("pnfs_block_volume4/bad", func(t *testing.T) {
+		xdrtest.BadUnion(t, &PnfsBlockVolume4{Type: PnfsBlockVolumeType4(-0x7fffffff)}, []byte{0x80, 0, 0, 1}, func() *PnfsBlockVolume4 { return new(PnfsBlockVolume4) })
+	})
+	t.Run("pnfs_block_deviceaddr4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsBlockDeviceaddr4{BdaVolumes: []PnfsBlockVolume4{PnfsBlockVolume4{Type: PnfsBlockVolumeType4(PNFS_BLOCK_VOLUME_SIMPLE), BvSimpleInfo: xdrtest.Ptr(PnfsBlockSimpleVolumeInfo4{BsvDs: []PnfsBlockSigComponent4{PnfsBlockSigComponent4{BscSigOffset: Int64T(int64(1)), BscContents: []byte{1}}}})}}}), func() *PnfsBlockDeviceaddr4 { return new(PnfsBlockDeviceaddr4) })
+	})
+	t.Run("pnfs_block_deviceaddr4/sparse", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsBlockDeviceaddr4{BdaVolumes: nil}), func() *PnfsBlockDeviceaddr4 { return new(PnfsBlockDeviceaddr4) })
+	})
+	t.Run("pnfs_block_extent_state4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PNFS_BLOCK_READ_WRITE_DATA), func() *PnfsBlockExtentState4 { return new(PnfsBlockExtentState4) })
+	})
+	_ = PNFS_BLOCK_READ_WRITE_DATA.String()
+	_ = PnfsBlockExtentState4(-0x7fffffff).String()
+	t.Run("pnfs_block_extent4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsBlockExtent4{BexVolId: Deviceid4([NFS4_DEVICEID4_SIZE]byte{1}), BexFileOffset: Offset4(Uint64T(uint64(1))), BexLength: Length4(Uint64T(uint64(1))), BexStorageOffset: Offset4(Uint64T(uint64(1))), BexState: PNFS_BLOCK_READ_WRITE_DATA}), func() *PnfsBlockExtent4 { return new(PnfsBlockExtent4) })
+	})
+	t.Run("pnfs_block_layout4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsBlockLayout4{BloExtents: []PnfsBlockExtent4{PnfsBlockExtent4{BexVolId: Deviceid4([NFS4_DEVICEID4_SIZE]byte{1}), BexFileOffset: Offset4(Uint64T(uint64(1))), BexLength: Length4(Uint64T(uint64(1))), BexStorageOffset: Offset4(Uint64T(uint64(1))), BexState: PNFS_BLOCK_READ_WRITE_DATA}}}), func() *PnfsBlockLayout4 { return new(PnfsBlockLayout4) })
+	})
+	t.Run("pnfs_block_layout4/sparse", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsBlockLayout4{BloExtents: nil}), func() *PnfsBlockLayout4 { return new(PnfsBlockLayout4) })
+	})
+	t.Run("pnfs_block_layoutupdate4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsBlockLayoutupdate4{BluCommitList: []PnfsBlockExtent4{PnfsBlockExtent4{BexVolId: Deviceid4([NFS4_DEVICEID4_SIZE]byte{1}), BexFileOffset: Offset4(Uint64T(uint64(1))), BexLength: Length4(Uint64T(uint64(1))), BexStorageOffset: Offset4(Uint64T(uint64(1))), BexState: PNFS_BLOCK_READ_WRITE_DATA}}}), func() *PnfsBlockLayoutupdate4 { return new(PnfsBlockLayoutupdate4) })
+	})
+	t.Run("pnfs_block_layoutupdate4/sparse", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsBlockLayoutupdate4{BluCommitList: nil}), func() *PnfsBlockLayoutupdate4 { return new(PnfsBlockLayoutupdate4) })
+	})
+	t.Run("pnfs_block_layouthint4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsBlockLayouthint4{BlhMaximumIoTime: Uint64T(uint64(1))}), func() *PnfsBlockLayouthint4 { return new(PnfsBlockLayouthint4) })
+	})
+	t.Run("pnfs_scsi_volume_type4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PNFS_SCSI_VOLUME_SLICE), func() *PnfsScsiVolumeType4 { return new(PnfsScsiVolumeType4) })
+	})
+	_ = PNFS_SCSI_VOLUME_SLICE.String()
+	_ = PnfsScsiVolumeType4(-0x7fffffff).String()
+	t.Run("pnfs_scsi_code_set", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PS_CODE_SET_BINARY), func() *PnfsScsiCodeSet { return new(PnfsScsiCodeSet) })
+	})
+	_ = PS_CODE_SET_BINARY.String()
+	_ = PnfsScsiCodeSet(-0x7fffffff).String()
+	t.Run("pnfs_scsi_designator_type", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PS_DESIGNATOR_T10), func() *PnfsScsiDesignatorType { return new(PnfsScsiDesignatorType) })
+	})
+	_ = PS_DESIGNATOR_T10.String()
+	_ = PnfsScsiDesignatorType(-0x7fffffff).String()
+	t.Run("pnfs_scsi_base_volume_info4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsScsiBaseVolumeInfo4{SbvCodeSet: PS_CODE_SET_BINARY, SbvDesignatorType: PS_DESIGNATOR_T10, SbvDesignator: []byte{1}, SbvPrKey: Uint64T(uint64(1))}), func() *PnfsScsiBaseVolumeInfo4 { return new(PnfsScsiBaseVolumeInfo4) })
+	})
+	t.Run("pnfs_scsi_slice_volume_info4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsScsiSliceVolumeInfo4{SsvStart: Offset4(Uint64T(uint64(1))), SsvLength: Length4(Uint64T(uint64(1))), SsvVolume: Uint32T(uint32(1))}), func() *PnfsScsiSliceVolumeInfo4 { return new(PnfsScsiSliceVolumeInfo4) })
+	})
+	t.Run("pnfs_scsi_concat_volume_info4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsScsiConcatVolumeInfo4{ScvVolumes: []Uint32T{Uint32T(uint32(1))}}), func() *PnfsScsiConcatVolumeInfo4 { return new(PnfsScsiConcatVolumeInfo4) })
+	})
+	t.Run("pnfs_scsi_concat_volume_info4/sparse", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsScsiConcatVolumeInfo4{ScvVolumes: nil}), func() *PnfsScsiConcatVolumeInfo4 { return new(PnfsScsiConcatVolumeInfo4) })
+	})
+	t.Run("pnfs_scsi_stripe_volume_info4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsScsiStripeVolumeInfo4{SsvStripeUnit: Length4(Uint64T(uint64(1))), SsvVolumes: []Uint32T{Uint32T(uint32(1))}}), func() *PnfsScsiStripeVolumeInfo4 { return new(PnfsScsiStripeVolumeInfo4) })
+	})
+	t.Run("pnfs_scsi_stripe_volume_info4/sparse", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsScsiStripeVolumeInfo4{SsvStripeUnit: Length4(Uint64T(uint64(1))), SsvVolumes: nil}), func() *PnfsScsiStripeVolumeInfo4 { return new(PnfsScsiStripeVolumeInfo4) })
+	})
+	t.Run("pnfs_scsi_volume4/0", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsScsiVolume4{Type: PnfsScsiVolumeType4(PNFS_SCSI_VOLUME_BASE), SvSimpleInfo: xdrtest.Ptr(PnfsScsiBaseVolumeInfo4{SbvCodeSet: PS_CODE_SET_BINARY, SbvDesignatorType: PS_DESIGNATOR_T10, SbvDesignator: []byte{1}, SbvPrKey: Uint64T(uint64(1))})}), func() *PnfsScsiVolume4 { return new(PnfsScsiVolume4) })
+	})
+	t.Run("pnfs_scsi_volume4/0/sparse", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsScsiVolume4{Type: PnfsScsiVolumeType4(PNFS_SCSI_VOLUME_BASE), SvSimpleInfo: xdrtest.Ptr(PnfsScsiBaseVolumeInfo4{SbvCodeSet: PS_CODE_SET_BINARY, SbvDesignatorType: PS_DESIGNATOR_T10, SbvDesignator: []byte{1}, SbvPrKey: Uint64T(uint64(1))})}), func() *PnfsScsiVolume4 { return new(PnfsScsiVolume4) })
+	})
+	xdrtest.Encode(&PnfsScsiVolume4{Type: PnfsScsiVolumeType4(PNFS_SCSI_VOLUME_BASE)})
+	t.Run("pnfs_scsi_volume4/1", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsScsiVolume4{Type: PnfsScsiVolumeType4(PNFS_SCSI_VOLUME_SLICE), SvSliceInfo: xdrtest.Ptr(PnfsScsiSliceVolumeInfo4{SsvStart: Offset4(Uint64T(uint64(1))), SsvLength: Length4(Uint64T(uint64(1))), SsvVolume: Uint32T(uint32(1))})}), func() *PnfsScsiVolume4 { return new(PnfsScsiVolume4) })
+	})
+	t.Run("pnfs_scsi_volume4/1/sparse", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsScsiVolume4{Type: PnfsScsiVolumeType4(PNFS_SCSI_VOLUME_SLICE), SvSliceInfo: xdrtest.Ptr(PnfsScsiSliceVolumeInfo4{SsvStart: Offset4(Uint64T(uint64(1))), SsvLength: Length4(Uint64T(uint64(1))), SsvVolume: Uint32T(uint32(1))})}), func() *PnfsScsiVolume4 { return new(PnfsScsiVolume4) })
+	})
+	xdrtest.Encode(&PnfsScsiVolume4{Type: PnfsScsiVolumeType4(PNFS_SCSI_VOLUME_SLICE)})
+	t.Run("pnfs_scsi_volume4/2", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsScsiVolume4{Type: PnfsScsiVolumeType4(PNFS_SCSI_VOLUME_CONCAT), SvConcatInfo: xdrtest.Ptr(PnfsScsiConcatVolumeInfo4{ScvVolumes: []Uint32T{Uint32T(uint32(1))}})}), func() *PnfsScsiVolume4 { return new(PnfsScsiVolume4) })
+	})
+	t.Run("pnfs_scsi_volume4/2/sparse", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsScsiVolume4{Type: PnfsScsiVolumeType4(PNFS_SCSI_VOLUME_CONCAT), SvConcatInfo: xdrtest.Ptr(PnfsScsiConcatVolumeInfo4{ScvVolumes: nil})}), func() *PnfsScsiVolume4 { return new(PnfsScsiVolume4) })
+	})
+	xdrtest.Encode(&PnfsScsiVolume4{Type: PnfsScsiVolumeType4(PNFS_SCSI_VOLUME_CONCAT)})
+	t.Run("pnfs_scsi_volume4/3", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsScsiVolume4{Type: PnfsScsiVolumeType4(PNFS_SCSI_VOLUME_STRIPE), SvStripeInfo: xdrtest.Ptr(PnfsScsiStripeVolumeInfo4{SsvStripeUnit: Length4(Uint64T(uint64(1))), SsvVolumes: []Uint32T{Uint32T(uint32(1))}})}), func() *PnfsScsiVolume4 { return new(PnfsScsiVolume4) })
+	})
+	t.Run("pnfs_scsi_volume4/3/sparse", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsScsiVolume4{Type: PnfsScsiVolumeType4(PNFS_SCSI_VOLUME_STRIPE), SvStripeInfo: xdrtest.Ptr(PnfsScsiStripeVolumeInfo4{SsvStripeUnit: Length4(Uint64T(uint64(1))), SsvVolumes: nil})}), func() *PnfsScsiVolume4 { return new(PnfsScsiVolume4) })
+	})
+	xdrtest.Encode(&PnfsScsiVolume4{Type: PnfsScsiVolumeType4(PNFS_SCSI_VOLUME_STRIPE)})
+	t.Run("pnfs_scsi_volume4/bad", func(t *testing.T) {
+		xdrtest.BadUnion(t, &PnfsScsiVolume4{Type: PnfsScsiVolumeType4(-0x7fffffff)}, []byte{0x80, 0, 0, 1}, func() *PnfsScsiVolume4 { return new(PnfsScsiVolume4) })
+	})
+	t.Run("pnfs_scsi_deviceaddr4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsScsiDeviceaddr4{SdaVolumes: []PnfsScsiVolume4{PnfsScsiVolume4{Type: PnfsScsiVolumeType4(PNFS_SCSI_VOLUME_BASE), SvSimpleInfo: xdrtest.Ptr(PnfsScsiBaseVolumeInfo4{SbvCodeSet: PS_CODE_SET_BINARY, SbvDesignatorType: PS_DESIGNATOR_T10, SbvDesignator: []byte{1}, SbvPrKey: Uint64T(uint64(1))})}}}), func() *PnfsScsiDeviceaddr4 { return new(PnfsScsiDeviceaddr4) })
+	})
+	t.Run("pnfs_scsi_deviceaddr4/sparse", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsScsiDeviceaddr4{SdaVolumes: nil}), func() *PnfsScsiDeviceaddr4 { return new(PnfsScsiDeviceaddr4) })
+	})
+	t.Run("pnfs_scsi_extent_state4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PNFS_SCSI_READ_WRITE_DATA), func() *PnfsScsiExtentState4 { return new(PnfsScsiExtentState4) })
+	})
+	_ = PNFS_SCSI_READ_WRITE_DATA.String()
+	_ = PnfsScsiExtentState4(-0x7fffffff).String()
+	t.Run("pnfs_scsi_extent4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsScsiExtent4{SeVolId: Deviceid4([NFS4_DEVICEID4_SIZE]byte{1}), SeFileOffset: Offset4(Uint64T(uint64(1))), SeLength: Length4(Uint64T(uint64(1))), SeStorageOffset: Offset4(Uint64T(uint64(1))), SeState: PNFS_SCSI_READ_WRITE_DATA}), func() *PnfsScsiExtent4 { return new(PnfsScsiExtent4) })
+	})
+	t.Run("pnfs_scsi_layout4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsScsiLayout4{SlExtents: []PnfsScsiExtent4{PnfsScsiExtent4{SeVolId: Deviceid4([NFS4_DEVICEID4_SIZE]byte{1}), SeFileOffset: Offset4(Uint64T(uint64(1))), SeLength: Length4(Uint64T(uint64(1))), SeStorageOffset: Offset4(Uint64T(uint64(1))), SeState: PNFS_SCSI_READ_WRITE_DATA}}}), func() *PnfsScsiLayout4 { return new(PnfsScsiLayout4) })
+	})
+	t.Run("pnfs_scsi_layout4/sparse", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsScsiLayout4{SlExtents: nil}), func() *PnfsScsiLayout4 { return new(PnfsScsiLayout4) })
+	})
+	t.Run("pnfs_scsi_range4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsScsiRange4{SrFileOffset: Offset4(Uint64T(uint64(1))), SrLength: Length4(Uint64T(uint64(1)))}), func() *PnfsScsiRange4 { return new(PnfsScsiRange4) })
+	})
+	t.Run("pnfs_scsi_layoutupdate4", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsScsiLayoutupdate4{SluCommitList: []PnfsScsiRange4{PnfsScsiRange4{SrFileOffset: Offset4(Uint64T(uint64(1))), SrLength: Length4(Uint64T(uint64(1)))}}}), func() *PnfsScsiLayoutupdate4 { return new(PnfsScsiLayoutupdate4) })
+	})
+	t.Run("pnfs_scsi_layoutupdate4/sparse", func(t *testing.T) {
+		xdrtest.RoundTrip(t, xdrtest.Ptr(PnfsScsiLayoutupdate4{SluCommitList: nil}), func() *PnfsScsiLayoutupdate4 { return new(PnfsScsiLayoutupdate4) })
+	})
 }

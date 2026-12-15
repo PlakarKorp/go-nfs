@@ -48,7 +48,8 @@ type grant struct {
 	notify     Bitmap4
 	childAttrs Bitmap4
 
-	// Layouts: the iomodes held, a bit per Layoutiomode4.
+	// Layouts: their type, the iomodes held, a bit per Layoutiomode4.
+	typ     Layouttype4
 	iomodes uint32
 }
 
@@ -80,6 +81,7 @@ func (st *state) dropGrant(g *grant) {
 // revokeGrant drops g and remembers it was revoked, until its client
 // frees it (RFC 8881 8.11.2). Called with st.mu, g live.
 func (st *state) revokeGrant(g *grant) {
+	st.fence(g)
 	st.dropGrant(g)
 	st.revoked[g.other] = g
 	g.cl.revokedN.Add(1)
@@ -90,6 +92,7 @@ func (st *state) revokeGrant(g *grant) {
 func (st *state) purgeGrants(cl *client) {
 	for _, g := range st.grants {
 		if g.cl == cl {
+			st.fence(g)
 			st.dropGrant(g)
 		}
 	}
@@ -181,7 +184,7 @@ func (c *compound) begin(ts ...touch) (*changes, Nfsstat4) {
 	for _, t := range ts {
 		for _, g := range append([]*grant(nil), st.byKey[t.key]...) {
 			switch {
-			case c.cl != nil && g.cl == c.cl:
+			case c.cl != nil && g.cl == c.cl && !recallsOwn(g, t):
 				// A client knows its own changes.
 			case g.cl.expired(), !g.recalled.IsZero() && now.Sub(g.recalled) > c.srv.Lease:
 				st.revokeGrant(g)
@@ -258,7 +261,7 @@ func (srv *Server) recall(ctx context.Context, g *grant) {
 	if g.kind == layoutGrant {
 		gone = NFS4ERR_NOMATCHING_LAYOUT
 		op = NfsCbArgop4{Argop: OP_CB_LAYOUTRECALL, Opcblayoutrecall: &CBLAYOUTRECALL4args{
-			CloraType: LAYOUT4_NFSV4_1_FILES, CloraIomode: LAYOUTIOMODE4_ANY, CloraChanged: true,
+			CloraType: g.typ, CloraIomode: LAYOUTIOMODE4_ANY, CloraChanged: true,
 			CloraRecall: Layoutrecall4{LorRecalltype: LAYOUTRECALL4_FILE, LorLayout: &LayoutrecallFile4{
 				LorFh: NfsFh4(g.key), LorLength: Length4(NFS4_UINT64_MAX), LorStateid: g.wire()}},
 		}}
