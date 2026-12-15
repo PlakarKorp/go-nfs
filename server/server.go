@@ -35,6 +35,7 @@ import (
 	"github.com/PlakarKorp/go-nfs/export"
 	"github.com/PlakarKorp/go-nfs/locks"
 	"github.com/PlakarKorp/go-nfs/mount"
+	"github.com/PlakarKorp/go-nfs/nfs2"
 	"github.com/PlakarKorp/go-nfs/nfs3"
 	"github.com/PlakarKorp/go-nfs/nfs4"
 	"github.com/PlakarKorp/go-nfs/nlm"
@@ -113,6 +114,7 @@ func Start(cfg Config) (*Server, error) {
 	}
 	lt := &locks.Table{}
 	(&mount.Server{Exports: cfg.Exports}).Register(s.rpc)
+	(&nfs2.Server{Exports: cfg.Exports}).Register(s.rpc)
 	(&nfs3.Server{Exports: cfg.Exports}).Register(s.rpc)
 	(&nfs4.Server{Exports: cfg.Exports, Locks: lt, Grace: cfg.Grace, Lease: cfg.Lease, DataServer: cfg.DataServer}).Register(s.rpc)
 	status.Register(s.rpc)
