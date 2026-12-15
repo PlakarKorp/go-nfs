@@ -356,6 +356,10 @@ func (c *Conn) Call(ctx context.Context, auth ClientAuth, prog, vers, proc uint3
 }
 
 func (c *Conn) call(ctx context.Context, auth ClientAuth, prog, vers, proc uint32, args xdr.Marshaler, res xdr.Unmarshaler) error {
+	// Once sent, a reply already in may win the select over ctx.Done.
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if auth == nil {
 		auth = AuthNone{}
 	}

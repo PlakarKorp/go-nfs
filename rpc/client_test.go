@@ -242,8 +242,11 @@ func TestContextCancel(t *testing.T) {
 			if err := <-errc; !errors.Is(err, context.Canceled) {
 				t.Fatalf("cancelled under way: %v", err)
 			}
-			if err := c.Call(ctx, nil, testProg, 2, procBlock, nil, nil); !errors.Is(err, context.Canceled) {
-				t.Fatalf("cancelled before: %v", err)
+			// A procedure that answers at once: the call must not be sent.
+			for range 100 {
+				if err := c.Call(ctx, nil, testProg, 1, 0, nil, nil); !errors.Is(err, context.Canceled) {
+					t.Fatalf("cancelled before: %v", err)
+				}
 			}
 			if err := c.Err(); err != nil {
 				t.Fatalf("a cancelled call broke the connection: %v", err)
