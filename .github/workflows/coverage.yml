@@ -12,7 +12,7 @@
 # ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 # OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
-name: Go
+name: Coverage
 
 on:
   push:
@@ -25,11 +25,11 @@ permissions:
 
 jobs:
 
-  build:
+  coverage:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # The kortex coverage upload authenticates with the job's OIDC token.
+      # The kortex upload authenticates with the job's OIDC token.
       id-token: write
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -39,14 +39,10 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
       with:
-        go-version-file: 'go.mod'
-        check-latest: true
+        go-version: 1.27.x
 
-    - name: Build
-      run: go build -v ./...
-
-    # A test failure must not skip the uploads below: the outcome is kept
-    # and reported by the last step.
+    # continue-on-error and an explicit exit keep the upload reachable when
+    # tests fail; the last step re-surfaces the failure.
     - name: Test
       id: gotest
       continue-on-error: true
@@ -56,8 +52,8 @@ jobs:
         go test -v -coverprofile=coverage.out -covermode=atomic -timeout 10m -json ./... \
           | "$(go env GOPATH)/bin/go-junit-report" -parser gojson -set-exit-code > junit.xml
 
-    # Uploaded with the job's OIDC token, no secret; a fork's pull request
-    # gets no token and uploads nothing. A failure here is only a warning.
+    # Fetch the uploader kortex serves; failing here is a warning, never a
+    # failed build.
     - name: Upload coverage and test results to kortex
       if: ${{ !cancelled() }}
       run: |

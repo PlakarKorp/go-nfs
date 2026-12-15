@@ -21,6 +21,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"io"
+	"math"
 	"testing"
 
 	"github.com/PlakarKorp/go-nfs/rpc"
@@ -88,7 +89,8 @@ func TestAppendRecord(t *testing.T) {
 		{name: "split", msg: msg, frag: 3, want: cat(frag(3, false, 1, 2, 3), frag(3, false, 4, 5, 6), frag(1, true, 7))},
 		{name: "exact multiple", msg: msg[:6], frag: 3, want: cat(frag(3, false, 1, 2, 3), frag(3, true, 4, 5, 6))},
 		{name: "unbounded", msg: msg, frag: 0, want: frag(7, true, msg...)},
-		{name: "above the 31-bit limit", msg: msg, frag: 1 << 31, want: frag(7, true, msg...)},
+		// Only 64-bit ints go above the limit.
+		{name: "above the 31-bit limit", msg: msg, frag: math.MaxInt, want: frag(7, true, msg...)},
 		{name: "empty", msg: nil, frag: 3, want: frag(0, true)},
 	}
 	for _, tt := range tests {

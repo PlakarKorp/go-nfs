@@ -28,6 +28,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -442,6 +443,11 @@ func TestSetAttr(t *testing.T) {
 	if isRoot() {
 		otherUID = nil
 	}
+	// A 32-bit time_t ends in 2038.
+	late, lateErr := time.Unix(1<<32, 0), error(nil)
+	if strconv.IntSize == 32 {
+		lateErr = syscall.ERANGE
+	}
 
 	tests := []struct {
 		name  string
@@ -456,6 +462,7 @@ func TestSetAttr(t *testing.T) {
 		{"owner", h, vfs.SetAttr{UID: &uid, GID: &gid}, nil, func(a *vfs.Attr) bool { return a.UID == uid && a.GID == gid }},
 		{"group", h, vfs.SetAttr{GID: &gid}, nil, func(a *vfs.Attr) bool { return a.GID == gid }},
 		{"times", h, vfs.SetAttr{Atime: &when, Mtime: &when}, nil, func(a *vfs.Attr) bool { return a.Atime.Equal(when) && a.Mtime.Equal(when) }},
+		{"after 2038", h, vfs.SetAttr{Mtime: &late}, lateErr, func(a *vfs.Attr) bool { return a.Mtime.Equal(late) }},
 		{"now", h, vfs.SetAttr{AtimeNow: true, MtimeNow: true}, nil, func(a *vfs.Attr) bool { return a.Mtime.After(when) }},
 		{"other uid", h, vfs.SetAttr{UID: ptr[uint32](4242)}, otherUID, nil},
 		{"dir size", root, vfs.SetAttr{Size: ptr[uint64](0)}, syscall.EISDIR, nil},
