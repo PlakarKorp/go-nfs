@@ -55,9 +55,6 @@ jobs:
         set -o pipefail
         go test -v -coverprofile=coverage.out -covermode=atomic -timeout 10m -json ./... \
           | "$(go env GOPATH)/bin/go-junit-report" -parser gojson -set-exit-code > junit.xml
-        status=$?
-        echo "test_exit=$status" >> "$GITHUB_OUTPUT"
-        exit $status
 
     # Uploaded with the job's OIDC token, no secret; a fork's pull request
     # gets no token and uploads nothing. A failure here is only a warning.
@@ -71,6 +68,9 @@ jobs:
         chmod +x "$RUNNER_TEMP/kortex"
         "$RUNNER_TEMP/kortex" coverage upload --url https://kortex.plakar.io coverage.out junit.xml
 
+    # The test output went to junit.xml: show what failed.
     - name: Fail if tests failed
-      if: ${{ steps.gotest.outputs.test_exit != '0' }}
-      run: exit 1
+      if: ${{ steps.gotest.outcome == 'failure' }}
+      run: |
+        grep -B1 -A3 '<failure' junit.xml || true
+        exit 1
