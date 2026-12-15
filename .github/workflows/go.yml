@@ -68,6 +68,9 @@ jobs:
         chmod +x "$RUNNER_TEMP/kortex"
         "$RUNNER_TEMP/kortex" coverage upload --url https://kortex.plakar.io coverage.out junit.xml
 
+    # The test output went to junit.xml: show what failed.
     - name: Fail if tests failed
       if: ${{ steps.gotest.outcome == 'failure' }}
-      run: exit 1
+      run: |
+        grep -B1 -A3 '<failure' junit.xml || true
+        exit 1
