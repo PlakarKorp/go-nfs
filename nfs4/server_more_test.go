@@ -799,6 +799,13 @@ func TestExchangeIDCases(t *testing.T) {
 	if _, st := ex(me, "conf", 1, 0x8); st != nfs4.NFS4ERR_INVAL {
 		t.Fatalf("undefined flag: %v", st)
 	}
+	// RFC 7862 14.1: a flag of 4.2, undefined in 4.1.
+	if _, st := ex(me, "conf", 1, nfs4.EXCHGID4_FLAG_SUPP_FENCE_OPS); st != nfs4.NFS4ERR_INVAL {
+		t.Fatalf("4.2 flag in 4.1: %v", st)
+	}
+	if res := d.call(me, 2, exchangeID("conf42", 1, nfs4.EXCHGID4_FLAG_SUPP_FENCE_OPS)); res.Status != nfs4.NFS4_OK {
+		t.Fatalf("4.2 flag in 4.2: %v", res.Status)
+	}
 	if _, st := ex(me, "conf", 1, nfs4.EXCHGID4_FLAG_CONFIRMED_R); st != nfs4.NFS4ERR_INVAL {
 		t.Fatalf("a result flag: %v", st)
 	}
