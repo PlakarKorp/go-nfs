@@ -439,6 +439,99 @@ func TestFileIO(t *testing.T) {
 	})
 }
 
+// TestAt exercises the calls on a name in a directory handle, which
+// keep working on that directory whatever happens to its path.
+func TestAt(t *testing.T) {
+	each(t, func(t *testing.T, tg target) {
+		ctx := context.Background()
+		f := mountAs(t, tg, tg.opts(rootAuth))
+		dir, err := f.MkdirAt(ctx, f.Root(), "dir", 0o755)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := f.MkdirAt(ctx, f.Root(), "dir", 0o755); !errors.Is(err, fs.ErrExist) {
+			t.Errorf("MkdirAt existing: %v", err)
+		}
+
+		file, err := f.OpenAt(ctx, dir, "f", os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := file.Write([]byte("content")); err != nil {
+			t.Fatal(err)
+		}
+		if err := file.Close(); err != nil {
+			t.Fatal(err)
+		}
+		if err := f.Symlink(ctx, "f", "dir/l"); err != nil {
+			t.Fatal(err)
+		}
+
+		// The directory moves and a symlink to another takes its name.
+		if err := f.Rename(ctx, "dir", "moved"); err != nil {
+			t.Fatal(err)
+		}
+		if err := f.Mkdir(ctx, "other", 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := f.Symlink(ctx, "other", "dir"); err != nil {
+			t.Fatal(err)
+		}
+
+		fi, err := f.LookupAt(ctx, dir, "f")
+		if err != nil || fi.Name() != "f" || fi.Size() != int64(len("content")) {
+			t.Errorf("LookupAt f: %v %v", fi, err)
+		}
+		if fi, err := f.LookupAt(ctx, dir, "l"); err != nil || fi.Mode().Type() != fs.ModeSymlink {
+			t.Errorf("LookupAt l: %v %v", fi, err)
+		}
+		file, err = f.OpenAt(ctx, dir, "f", os.O_RDONLY, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := io.ReadAll(file)
+		if err != nil || string(got) != "content" {
+			t.Errorf("read %q %v", got, err)
+		}
+		file.Close()
+		file, err = f.OpenAt(ctx, dir, "f", os.O_WRONLY|os.O_TRUNC, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		file.Close()
+		if fi, err := f.Stat(ctx, "moved/f"); err != nil || fi.Size() != 0 {
+			t.Errorf("truncated: %v %v", fi, err)
+		}
+
+		entries, err := f.ReadDirAt(ctx, dir)
+		if err != nil || len(entries) != 2 {
+			t.Errorf("ReadDirAt: %v %v", entries, err)
+		}
+		if entries, err := f.ReadDir(ctx, "other"); err != nil || len(entries) != 0 {
+			t.Errorf("other: %v %v", entries, err)
+		}
+
+		tests := []struct {
+			name string
+			err  error
+			want error
+		}{
+			{"lookupat missing", second(f.LookupAt(ctx, dir, "nope")), fs.ErrNotExist},
+			{"mkdirat below a file", second(f.MkdirAt(ctx, fi.Handle, "x", 0o755)), syscall.ENOTDIR},
+			{"openat a symlink", second(f.OpenAt(ctx, dir, "l", os.O_RDONLY, 0)), fs.ErrInvalid},
+			{"openat missing", second(f.OpenAt(ctx, dir, "nope", os.O_RDONLY, 0)), fs.ErrNotExist},
+			{"openat existing exclusively", second(f.OpenAt(ctx, dir, "f", os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600)), fs.ErrExist},
+			{"readdirat a file", second(f.ReadDirAt(ctx, fi.Handle)), syscall.ENOTDIR},
+		}
+		for _, tt := range tests {
+			var pe *fs.PathError
+			if !errors.Is(tt.err, tt.want) || !errors.As(tt.err, &pe) {
+				t.Errorf("%s: %v, want %v", tt.name, tt.err, tt.want)
+			}
+		}
+	})
+}
+
 // TestIOFS checks the io/fs view with testing/fstest.
 func TestIOFS(t *testing.T) {
 	each(t, func(t *testing.T, tg target) {
