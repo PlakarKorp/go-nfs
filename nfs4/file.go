@@ -130,18 +130,47 @@ func (f *FS) OpenFile(ctx context.Context, name string, flag int, perm fs.FileMo
 		}
 		return file, nil
 	}
-	if a.Type != NF4REG {
-		if a.Type == NF4DIR && file.access&OPEN4_SHARE_ACCESS_WRITE != 0 {
-			return nil, pathErr("open", name, syscall.EISDIR)
-		}
-		file.h, file.dir, file.nostate = h, a.Type == NF4DIR, true
-		return file, nil
-	}
-	file.h, file.parent, file.base = h, dir, base
-	if err := file.open(ctx, false, 0); err != nil {
+	if err := file.openFound(ctx, h, a, dir, base); err != nil {
 		return nil, pathErr("open", name, err)
 	}
 	return file, nil
+}
+
+// OpenAt is OpenFile for name in the directory dir. Like O_NOFOLLOW, it
+// refuses a symbolic link at name.
+func (f *FS) OpenAt(ctx context.Context, dir []byte, name string, flag int, perm fs.FileMode) (*File, error) {
+	file := &File{fs: f, name: name, ctx: ctx, flag: flag, access: shareAccess(flag)}
+	if flag&os.O_CREATE != 0 {
+		file.parent, file.base = dir, name
+		if err := file.open(ctx, true, perm); err != nil {
+			return nil, pathErr("open", name, err)
+		}
+		return file, nil
+	}
+	h, a, _, err := f.lookup(ctx, dir, name)
+	if err == nil && a.Type == NF4LNK {
+		err = &Error{Op: OP_OPEN, Status: NFS4ERR_SYMLINK}
+	}
+	if err == nil {
+		err = file.openFound(ctx, h, a, dir, name)
+	}
+	if err != nil {
+		return nil, pathErr("open", name, err)
+	}
+	return file, nil
+}
+
+// openFound opens the existing file h with attributes a, base in dir.
+func (file *File) openFound(ctx context.Context, h []byte, a *Attr, dir []byte, base string) error {
+	if a.Type != NF4REG {
+		if a.Type == NF4DIR && file.access&OPEN4_SHARE_ACCESS_WRITE != 0 {
+			return syscall.EISDIR
+		}
+		file.h, file.dir, file.nostate = h, a.Type == NF4DIR, true
+		return nil
+	}
+	file.h, file.parent, file.base = h, dir, base
+	return file.open(ctx, false, 0)
 }
 
 // bumps reports whether a reply moves a 4.0 owner's seqid on.

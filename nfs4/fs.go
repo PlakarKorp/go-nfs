@@ -490,6 +490,19 @@ func (f *FS) Lookup(ctx context.Context, name string) ([]byte, error) {
 	return h, pathErr("lookup", name, err)
 }
 
+// LookupAt returns the attributes of name in the directory dir, not
+// following a symbolic link: the file-handle counterpart of Lstat.
+func (f *FS) LookupAt(ctx context.Context, dir []byte, name string) (*FileInfo, error) {
+	h, a, cached, err := f.lookup(ctx, dir, name)
+	if err == nil && cached {
+		a, err = f.getattr(ctx, h)
+	}
+	if err != nil {
+		return nil, pathErr("lookup", name, err)
+	}
+	return &FileInfo{name: name, Attr: *a, Handle: h}, nil
+}
+
 // parent resolves the directory of name and returns its last element.
 func (f *FS) parent(ctx context.Context, name string) ([]byte, string, error) {
 	dir, base := path.Split(path.Clean("/" + name))
@@ -562,6 +575,18 @@ func (f *FS) create(ctx context.Context, op, name string, t Createtype4, attrs A
 // Mkdir creates a directory.
 func (f *FS) Mkdir(ctx context.Context, name string, perm fs.FileMode) error {
 	return f.create(ctx, "mkdir", name, Createtype4{Type: NF4DIR}, modeAttrs(perm))
+}
+
+// MkdirAt creates the directory name in dir and returns its handle.
+func (f *FS) MkdirAt(ctx context.Context, dir []byte, name string, perm fs.FileMode) ([]byte, error) {
+	res, err := f.Client.Compound(ctx, []NfsArgop4{opPutfh(dir), {Argop: OP_CREATE, Opcreate: &CREATE4args{
+		Objtype: Createtype4{Type: NF4DIR}, Objname: Component4(name), Createattrs: fattr(modeAttrs(perm)),
+	}}, opGetfh()})
+	f.Client.changed(dir)
+	if err != nil {
+		return nil, pathErr("mkdir", name, err)
+	}
+	return res.Resarray[2].Opgetfh.Resok4.Object, nil
 }
 
 // MkdirAll creates a directory and its missing parents.
@@ -793,6 +818,12 @@ func (f *FS) ReadDir(ctx context.Context, name string) ([]*DirEntry, error) {
 	}
 	out, err := f.readDirHandle(ctx, h)
 	return out, pathErr("readdir", name, err)
+}
+
+// ReadDirAt lists the directory dir as ReadDir does.
+func (f *FS) ReadDirAt(ctx context.Context, dir []byte) ([]*DirEntry, error) {
+	out, err := f.readDirHandle(ctx, dir)
+	return out, pathErr("readdir", "", err)
 }
 
 // readDirHandle returns the entries of a directory, those read so far
