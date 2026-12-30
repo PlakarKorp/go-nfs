@@ -293,6 +293,27 @@ func (f *FS) Lookup(ctx context.Context, name string) ([]byte, error) {
 	return h, pathErr("lookup", name, err)
 }
 
+// LookupAt returns the attributes of name in the directory dir, not
+// following a symbolic link: the file-handle counterpart of Lstat.
+func (f *FS) LookupAt(ctx context.Context, dir []byte, name string) (*FileInfo, error) {
+	fi, err := f.lookupAt(ctx, dir, name)
+	return fi, pathErr("lookup", name, err)
+}
+
+func (f *FS) lookupAt(ctx context.Context, dir []byte, name string) (*FileInfo, error) {
+	res, err := f.Client.Lookup(ctx, dir, name)
+	if err != nil {
+		return nil, err
+	}
+	attr := res.ObjAttributes.Attributes
+	if attr == nil {
+		if attr, err = f.Client.GetAttr(ctx, res.Object.Data); err != nil {
+			return nil, err
+		}
+	}
+	return &FileInfo{name: name, Attr: *attr, Handle: res.Object.Data}, nil
+}
+
 func pathErr(op, name string, err error) error {
 	if err == nil {
 		return nil
@@ -441,6 +462,16 @@ func (f *FS) Mkdir(ctx context.Context, name string, perm fs.FileMode) error {
 		_, err = f.Client.Mkdir(ctx, dir, base, modeAttr(perm))
 	}
 	return pathErr("mkdir", name, err)
+}
+
+// MkdirAt creates the directory name in dir and returns its handle.
+func (f *FS) MkdirAt(ctx context.Context, dir []byte, name string, perm fs.FileMode) ([]byte, error) {
+	res, err := f.Client.Mkdir(ctx, dir, name, modeAttr(perm))
+	if err != nil {
+		return nil, pathErr("mkdir", name, err)
+	}
+	h, err := f.handleOf(ctx, res, dir, name)
+	return h, pathErr("mkdir", name, err)
 }
 
 // MkdirAll creates a directory and its missing parents.
@@ -685,6 +716,12 @@ func (f *FS) ReadDir(ctx context.Context, name string) ([]*DirEntry, error) {
 	}
 	out, err := f.readDirHandle(ctx, h)
 	return out, pathErr("readdir", name, err)
+}
+
+// ReadDirAt lists the directory dir as ReadDir does.
+func (f *FS) ReadDirAt(ctx context.Context, dir []byte) ([]*DirEntry, error) {
+	out, err := f.readDirHandle(ctx, dir)
+	return out, pathErr("readdir", "", err)
 }
 
 // readDirHandle lists a directory, starting over once on a stale cookie

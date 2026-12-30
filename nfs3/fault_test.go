@@ -290,6 +290,20 @@ func TestServerOmissions(t *testing.T) {
 	if err := f.Symlink(ctx, "f", "d/l"); err != nil {
 		t.Fatal(err)
 	}
+	d, err := f.Lookup(ctx, "d")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// mkdirAt makes m in d and removes it, with RMDIR, which looks
+	// nothing up.
+	mkdirAt := func() error {
+		_, err := f.MkdirAt(ctx, d, "m", 0o755)
+		tp.set(nil)
+		if rerr := f.Client.Rmdir(ctx, d, "m"); rerr != nil {
+			t.Error(rerr)
+		}
+		return err
+	}
 	noAttrs := func(proc uint32, _ xdr.Marshaler, res xdr.Unmarshaler) error {
 		switch r := res.(type) {
 		case *nfs3.LOOKUP3res:
@@ -297,6 +311,10 @@ func TestServerOmissions(t *testing.T) {
 				r.Resok.ObjAttributes = nfs3.PostOpAttr{}
 			}
 		case *nfs3.CREATE3res:
+			if r.Resok != nil {
+				r.Resok.Obj = nfs3.PostOpFh3{}
+			}
+		case *nfs3.MKDIR3res:
 			if r.Resok != nil {
 				r.Resok.Obj = nfs3.PostOpFh3{}
 			}
@@ -344,6 +362,10 @@ func TestServerOmissions(t *testing.T) {
 		{"lookup without attributes nor getattr", both(noAttrs, failing(nfs3.NFSPROC3_GETATTR)), func() error { return second(f.Stat(ctx, "d/f")) }, false},
 		{"readlink failing", failing(nfs3.NFSPROC3_READLINK), func() error { return second(f.Stat(ctx, "d/l")) }, false},
 		{"getattr failing", failing(nfs3.NFSPROC3_GETATTR), func() error { return second(f.Stat(ctx, "d/..")) }, false},
+		{"lookupat without attributes", noAttrs, func() error { return second(f.LookupAt(ctx, d, "l")) }, true},
+		{"lookupat without attributes nor getattr", both(noAttrs, failing(nfs3.NFSPROC3_GETATTR)), func() error { return second(f.LookupAt(ctx, d, "f")) }, false},
+		{"mkdirat without handle", noAttrs, mkdirAt, true},
+		{"mkdirat without handle nor lookup", both(noAttrs, failing(nfs3.NFSPROC3_LOOKUP)), mkdirAt, false},
 		{"create without handle", noAttrs, excl, true},
 		{"create without handle nor lookup", both(noAttrs, lookupAfterCreate()), open("new", os.O_RDWR|os.O_CREATE), false},
 		{"exclusive setattr failing", failing(nfs3.NFSPROC3_SETATTR), excl, false},

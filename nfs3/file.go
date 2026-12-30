@@ -75,8 +75,37 @@ func (f *FS) Create(ctx context.Context, name string) (*File, error) {
 // OpenFile opens a file with os.O_* flags. O_EXCL creates with the
 // EXCLUSIVE mode of RFC 1813, then sets the mode.
 func (f *FS) OpenFile(ctx context.Context, name string, flag int, perm fs.FileMode) (*File, error) {
-	file := &File{fs: f, name: name, flag: flag, ctx: ctx}
 	h, attr, err := f.resolve(ctx, name, false)
+	return f.open(ctx, name, flag, perm, h, attr, err, func(excl bool) ([]byte, error) {
+		dir, base, err := f.parent(ctx, name)
+		if err != nil {
+			return nil, err
+		}
+		return f.create(ctx, dir, base, excl, perm)
+	})
+}
+
+// OpenAt is OpenFile for name in the directory dir. Like O_NOFOLLOW, it
+// refuses a symbolic link at name.
+func (f *FS) OpenAt(ctx context.Context, dir []byte, name string, flag int, perm fs.FileMode) (*File, error) {
+	var h []byte
+	var attr *Fattr3
+	fi, err := f.lookupAt(ctx, dir, name)
+	if err == nil {
+		h, attr = fi.Handle, &fi.Attr
+		if attr.Type == NF3LNK {
+			err = &Error{Op: "OPEN", Status: NFS3ERR_INVAL}
+		}
+	}
+	return f.open(ctx, name, flag, perm, h, attr, err, func(excl bool) ([]byte, error) {
+		return f.create(ctx, dir, name, excl, perm)
+	})
+}
+
+// open opens name, which resolved to h and attr or failed with err, and
+// creates it with create when it is missing and flag asks for it.
+func (f *FS) open(ctx context.Context, name string, flag int, perm fs.FileMode, h []byte, attr *Fattr3, err error, create func(excl bool) ([]byte, error)) (*File, error) {
+	file := &File{fs: f, name: name, flag: flag, ctx: ctx}
 	switch {
 	case err == nil && flag&os.O_CREATE != 0 && flag&os.O_EXCL != 0:
 		return nil, pathErr("open", name, &Error{Op: "CREATE", Status: NFS3ERR_EXIST})
@@ -91,7 +120,7 @@ func (f *FS) OpenFile(ctx context.Context, name string, flag int, perm fs.FileMo
 			}
 		}
 	case errors.Is(err, fs.ErrNotExist) && flag&os.O_CREATE != 0:
-		if file.h, err = f.create(ctx, name, flag&os.O_EXCL != 0, perm); err != nil {
+		if file.h, err = create(flag&os.O_EXCL != 0); err != nil {
 			return nil, pathErr("open", name, err)
 		}
 	default:
@@ -107,11 +136,8 @@ func (f *FS) OpenFile(ctx context.Context, name string, flag int, perm fs.FileMo
 	return file, nil
 }
 
-func (f *FS) create(ctx context.Context, name string, excl bool, perm fs.FileMode) ([]byte, error) {
-	dir, base, err := f.parent(ctx, name)
-	if err != nil {
-		return nil, err
-	}
+// create creates base in dir.
+func (f *FS) create(ctx context.Context, dir []byte, base string, excl bool, perm fs.FileMode) ([]byte, error) {
 	how := Createhow3{Mode: GUARDED, ObjAttributes: ptr(modeAttr(perm))}
 	if excl {
 		var v Createverf3
