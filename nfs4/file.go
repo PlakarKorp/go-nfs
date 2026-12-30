@@ -256,8 +256,15 @@ func (file *File) openOnce(ctx context.Context, create bool, perm fs.FileMode) e
 		}
 		file.sid = res.Resarray[1].OpopenConfirm.Resok4.OpenStateid
 	}
-	if create && file.flag&os.O_EXCL != 0 && c.minor == 0 {
-		if err := file.fs.setattrHandle(ctx, file.h, file.sid, modeAttrs(perm)); err != nil {
+	if create && file.flag&os.O_EXCL != 0 {
+		// Servers keep the verifier in the times: set them now.
+		a := Attrs{}
+		if c.minor == 0 {
+			a = modeAttrs(perm)
+		}
+		Set(a, FATTR4_TIME_ACCESS_SET, Fattr4TimeAccessSet{SetIt: SET_TO_SERVER_TIME4})
+		Set(a, FATTR4_TIME_MODIFY_SET, Fattr4TimeModifySet{SetIt: SET_TO_SERVER_TIME4})
+		if err := file.fs.setattrHandle(ctx, file.h, file.sid, a); err != nil {
 			return err
 		}
 	}

@@ -321,6 +321,29 @@ func TestFileIO(t *testing.T) {
 
 func second[T any](_ T, err error) error { return err }
 
+// TestExclusiveCreateTimes checks that a file created exclusively does not
+// keep the verifier, which servers store in the times.
+func TestExclusiveCreateTimes(t *testing.T) {
+	each(t, func(t *testing.T, tg target, minor uint32) {
+		ctx := context.Background()
+		f := mount(t, tg, minor)
+		file, err := f.OpenFile(ctx, "excl", os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o640)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := file.Close(); err != nil {
+			t.Fatal(err)
+		}
+		fi, err := f.Stat(ctx, "excl")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if d := time.Since(fi.ModTime()).Abs(); d > time.Hour || fi.Mode() != 0o640 {
+			t.Errorf("mtime %v, mode %v", fi.ModTime(), fi.Mode())
+		}
+	})
+}
+
 // TestAt exercises the calls on a name in a directory handle, which
 // keep working on that directory whatever happens to its path.
 func TestAt(t *testing.T) {

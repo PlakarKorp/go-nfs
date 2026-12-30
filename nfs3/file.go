@@ -154,7 +154,9 @@ func (f *FS) create(ctx context.Context, dir []byte, base string, excl bool, per
 	}
 	if excl {
 		// The verifier is stored in the attributes: set them now.
-		if _, err := f.Client.SetAttr(ctx, h, modeAttr(perm), nil); err != nil {
+		a := modeAttr(perm)
+		a.Atime.SetIt, a.Mtime.SetIt = SET_TO_SERVER_TIME, SET_TO_SERVER_TIME
+		if _, err := f.Client.SetAttr(ctx, h, a, nil); err != nil {
 			return nil, err
 		}
 	}
