@@ -213,8 +213,10 @@ type Client struct {
 	maxOps   int
 	maxReq   uint32
 	maxResp  uint32
-	lease    time.Duration
-	nextName uint64
+	// maxCached is the largest reply the server keeps for a resent call.
+	maxCached uint32
+	lease     time.Duration
+	nextName  uint64
 	// flags are the EXCHANGE_ID result flags.
 	flags uint32
 	// cbSeq is the last sequence of the back channel's only slot.
@@ -465,6 +467,7 @@ func (c *Client) createSession(ctx context.Context, seq Sequenceid4) error {
 	c.maxOps = int(cs.CsrForeChanAttrs.CaMaxoperations)
 	c.maxReq = uint32(cs.CsrForeChanAttrs.CaMaxrequestsize)
 	c.maxResp = uint32(cs.CsrForeChanAttrs.CaMaxresponsesize)
+	c.maxCached = uint32(cs.CsrForeChanAttrs.CaMaxresponsesizeCached)
 	return nil
 }
 
@@ -573,6 +576,7 @@ func (c *Client) recover(ctx context.Context, st Nfsstat4) error {
 func (c *Client) Compound(ctx context.Context, ops []NfsArgop4) (*COMPOUND4res, error) {
 	delay := 10 * time.Millisecond
 	recovered := false
+	uncached := 0
 	for {
 		res, err := c.compoundOnce(ctx, ops)
 		st := StatusOf(err)
@@ -586,6 +590,13 @@ func (c *Client) Compound(ctx context.Context, ops []NfsArgop4) (*COMPOUND4res, 
 			case <-t.C:
 			}
 			delay = min(delay*2, time.Second)
+			continue
+		case NFS4ERR_RETRY_UNCACHED_REP:
+			// The connection broke after the server ran the operations,
+			// and it did not keep the reply.
+			if uncached++; uncached > c.opts.Reconnect || !repeatable(ops) {
+				return res, err
+			}
 			continue
 		case NFS4ERR_BADSESSION, NFS4ERR_DEADSESSION, NFS4ERR_STALE_CLIENTID, NFS4ERR_EXPIRED:
 			var e *Error
@@ -601,6 +612,25 @@ func (c *Client) Compound(ctx context.Context, ops []NfsArgop4) (*COMPOUND4res, 
 		return res, err
 	}
 }
+
+// repeatable reports whether running ops again does no harm.
+func repeatable(ops []NfsArgop4) bool {
+	for _, op := range ops {
+		switch op.Argop {
+		case OP_PUTFH, OP_PUTROOTFH, OP_GETFH, OP_SAVEFH, OP_RESTOREFH,
+			OP_LOOKUP, OP_LOOKUPP, OP_GETATTR, OP_ACCESS, OP_VERIFY, OP_NVERIFY,
+			OP_READ, OP_READ_PLUS, OP_READDIR, OP_READLINK, OP_SEEK,
+			OP_GETXATTR, OP_LISTXATTRS, OP_SECINFO, OP_SECINFO_NO_NAME,
+			OP_GETDEVICEINFO, OP_LAYOUTGET, OP_WRITE, OP_COMMIT:
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// minCached is enough for the reply of any operation not repeatable.
+const minCached = 1024
 
 func (c *Client) compoundOnce(ctx context.Context, ops []NfsArgop4) (*COMPOUND4res, error) {
 	if c.minor == 0 {
@@ -618,9 +648,10 @@ func (c *Client) compoundOnce(ctx context.Context, ops []NfsArgop4) (*COMPOUND4r
 	c.mu.Lock()
 	seq := c.seqs[slot] + 1
 	high := Slotid4(len(c.seqs) - 1)
+	cache := c.maxCached >= minCached && !repeatable(ops)
 	c.mu.Unlock()
 	all := append([]NfsArgop4{{Argop: OP_SEQUENCE, Opsequence: &SEQUENCE4args{
-		SaSessionid: sess, SaSequenceid: seq, SaSlotid: slot, SaHighestSlotid: high,
+		SaSessionid: sess, SaSequenceid: seq, SaSlotid: slot, SaHighestSlotid: high, SaCachethis: cache,
 	}}}, ops...)
 	res, err := c.call(ctx, all)
 	if res != nil && len(res.Resarray) > 0 && res.Resarray[0].Opsequence != nil && res.Resarray[0].Opsequence.SrResok4 != nil &&
