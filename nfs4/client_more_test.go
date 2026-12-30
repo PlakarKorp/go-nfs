@@ -1711,3 +1711,124 @@ func TestAttrsCodec(t *testing.T) {
 }
 
 func ptrTo[T any](v T) *T { return &v }
+
+// lossy relays connections to a server and loses replies.
+type lossy struct {
+	net.Listener
+	mu   sync.Mutex
+	left int // replies to let through before losing one, none lost if < 0
+}
+
+func newLossy(t *testing.T, addr string) *lossy {
+	t.Helper()
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = l.Close() })
+	p := &lossy{Listener: l, left: -1}
+	go func() {
+		for {
+			cl, err := l.Accept()
+			if err != nil {
+				return
+			}
+			srv, err := net.Dial("tcp", addr)
+			if err != nil {
+				_ = cl.Close()
+				return
+			}
+			go func() {
+				_, _ = io.Copy(srv, cl)
+				_ = srv.Close()
+			}()
+			go func() {
+				defer func() { _ = cl.Close() }()
+				for {
+					msg, err := rpc.ReadRecord(srv, rpc.DefaultMaxRecord)
+					if err != nil || p.lose() {
+						return
+					}
+					if _, err := cl.Write(rpc.AppendRecord(nil, msg, 0)); err != nil {
+						return
+					}
+				}
+			}()
+		}
+	}()
+	return p
+}
+
+// arm loses the reply that follows the next n.
+func (p *lossy) arm(n int) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.left = n
+}
+
+func (p *lossy) lose() bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.left = max(p.left-1, -2)
+	return p.left == -1
+}
+
+// lost reports whether a reply was lost since arm.
+func (p *lossy) lost() bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.left < 0
+}
+
+// TestLostReply: over a session, a call whose connection breaks after the
+// server ran it succeeds, and is not run twice when that would show.
+func TestLostReply(t *testing.T) {
+	ctx := context.Background()
+	for _, minor := range []uint32{1, 2} {
+		t.Run(fmt.Sprint(minor), func(t *testing.T) {
+			p := newLossy(t, net.JoinHostPort("127.0.0.1", strconv.Itoa(serve(t, &nfs4.Server{}))))
+			f := mount(t, target{host: "127.0.0.1", port: p.Addr().(*net.TCPAddr).Port, export: "/mem"}, minor)
+			if err := f.WriteFile(ctx, "file", []byte("data"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			for _, op := range []struct {
+				name string
+				run  func(i int) error
+			}{
+				{"read", func(int) error {
+					got, err := f.ReadFile(ctx, "file")
+					if err == nil && string(got) != "data" {
+						err = fmt.Errorf("read %q", got)
+					}
+					return err
+				}},
+				{"readdir", func(int) error { return second(f.ReadDir(ctx, "")) }},
+				{"mkdir", func(i int) error { return f.Mkdir(ctx, fmt.Sprint("dir", i), 0o755) }},
+				{"write", func(i int) error {
+					w, err := f.OpenFile(ctx, fmt.Sprint("new", i), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+					if err != nil {
+						return err
+					}
+					_, err = w.Write([]byte("data"))
+					return errors.Join(err, w.Close())
+				}},
+				{"rename", func(i int) error { return f.Rename(ctx, fmt.Sprint("new", i), fmt.Sprint("moved", i)) }},
+				{"remove", func(i int) error { return f.Remove(ctx, fmt.Sprint("moved", i)) }},
+			} {
+				t.Run(op.name, func(t *testing.T) {
+					for i := range 20 {
+						p.arm(i)
+						err := op.run(i)
+						if err != nil {
+							t.Errorf("without reply %d: %v", i, err)
+						}
+						if !p.lost() { // past the last reply
+							p.arm(-1)
+							return
+						}
+					}
+				})
+			}
+		})
+	}
+}
